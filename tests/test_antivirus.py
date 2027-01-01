@@ -1,4 +1,7 @@
 """Exercise fail-closed policies with ordinary text and simulated process results."""
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -6,9 +9,37 @@ import unittest
 from unittest.mock import Mock, patch
 
 import antivirus
+import spark
 
 
 class AntivirusTests(unittest.TestCase):
+    def check_command(self, verdict):
+        out = io.StringIO()
+        run = Mock(return_value=verdict)
+        with patch.object(spark.sys, "argv", ["spark.py", "check-av"]), redirect_stdout(out), \
+             patch.object(antivirus, "detect", return_value=("Fixture", None, run)), \
+             patch.object(spark.direct, "response", side_effect=AssertionError("no transfers")), \
+             patch.object(subprocess, "Popen", side_effect=AssertionError("no updater")):
+            if verdict == "clean":
+                spark.main()
+            else:
+                with self.assertRaises(SystemExit) as exit_code:
+                    spark.main()
+                self.assertEqual(exit_code.exception.code, 1)
+        run.assert_called_once_with(None, Path(antivirus.__file__).resolve().with_name("catalog.json"))
+        return json.loads(out.getvalue())
+
+    def test_check_av_reports_only_scan_result(self):
+        self.assertEqual(self.check_command("clean"), {"scanner": "Fixture", "scan_passed": True, "error": ""})
+
+    def test_check_av_reports_missing_stale_threat_and_unknown(self):
+        for reason, text in [("database", "cannot load"), ("stale", "outdated"),
+                             ("threat", "threat"), ("error", "No clean result")]:
+            with self.subTest(reason=reason):
+                result = self.check_command(reason)
+                self.assertFalse(result["scan_passed"])
+                self.assertIn(text, result["error"])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

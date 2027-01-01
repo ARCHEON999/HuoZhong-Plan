@@ -10,7 +10,7 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 [简体中文](README.md) · [Instructions for AI assistants](AGENTS.md) · [12 lessons from the ground up](guides/en.md) · [Collection catalog](catalog.json)
 
-> **For desktop AI assistants** — Follow [AGENTS.md](AGENTS.md). Get a clean copy of the project and run `python3 -B launch.py --background` on macOS or Linux, or `py -3 -B launch.py --background` on Windows, on the user's computer. Check that the local installer opens. Leave drive selection and **Start download** to the user.
+> **For desktop AI assistants** — Follow [AGENTS.md](AGENTS.md). Get a clean copy of the project and run `python3 -B launch.py --background` on macOS or Linux, or `py -3 -B launch.py --background` on Windows, on the user's computer. Check that the local installer opens. Before deployment, check local antivirus definitions, update if needed and verify. Leave drive selection and **Start download** to the user.
 
 > **Spark scans each download locally.** It verifies the file, then requests a verdict from local antivirus software. A threat, quarantine or uncertain result triggers a **Security pause**. Only cleared files proceed to installation or use. You need a working Microsoft Defender or ClamAV scanner before downloading.
 
@@ -31,7 +31,9 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 ## How automatic scanning works
 
-- **Before downloading.** Spark prefers Microsoft Defender on Windows. It also supports an existing [ClamAV](https://docs.clamav.net/) installation with working definitions on Windows, macOS and Linux. Apple's XProtect offers no supported per-file verdict for this workflow. Ask your desktop assistant to check the engine and definitions. Spark does not install security software, change settings or fetch definitions.
+- **Who updates the definitions?** Before deploying or resuming, your desktop AI checks the signature version and date. If definitions are missing or stale, the assistant uses the official updater within its permissions, checks the result and runs a test scan. Vendors maintain the definitions independently of Spark releases. The repository contains no signature database. Previews and offline reading skip updates.
+- **If verification fails.** The assistant should explain the issue and pause deployment if it lacks permissions, connectivity or reliable status information. Vendor updaters use their own network settings and may incur proxy charges. When launched manually, the installer checks and scans files. You can ask your desktop AI to handle updates.
+- **Before downloading.** Spark prefers Microsoft Defender on Windows. It also supports an existing [ClamAV](https://docs.clamav.net/) installation with working definitions on Windows, macOS and Linux. Apple's XProtect offers no supported per-file verdict for this workflow.
 - **During setup.** Clicking **Start download** first tests the scanner with the public catalog file. Spark verifies and scans each runtime package, model and archive in sequence. Unapproved files remain temporary unless quarantined. The installer also scans each extracted runtime file in a private staging directory before installation. Resuming rechecks existing files. Command-line builds have the same safeguards.
 - **On a security pause.** Read the filename, engine and message. Timeouts, missing permissions, unusable definitions and unknown scanner reports also stop the job. A pause alone does not establish infection. Leave temporary files unopened. Older installers lack these checks. Open a fresh copy of the current version.
 - **Limits.** Scanning adds time and disk activity. For GGUF and ZIM files larger than 2,046 MiB, ClamAV scans overlapping windows of raw bytes. Allow at least 2 GiB of extra temporary space. This can miss patterns spanning windows or embedded content. Scanners can miss threats. A completed library works offline without a full rescan on every restart.

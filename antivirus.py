@@ -87,11 +87,11 @@ class Guard:
             raise Blocked(f"{self.name} 报告威胁，已停止。请查看防护历史，勿打开或恢复该文件。"
                           f" / {self.name} reported a threat. Check protection history. Do not open or restore the file.")
         if verdict == "database":
-            raise Blocked("ClamAV 无法加载病毒库。请通过官方渠道准备病毒库后重试。"
-                          " / ClamAV cannot load its database. Set up the official definitions and retry.")
+            raise Blocked("ClamAV 无法加载病毒库。请让本机 AI 检查病毒库位置和读取权限，缺库时用官方工具更新并试扫。"
+                          " / ClamAV cannot load its database. Ask your desktop AI to check the path and permissions, fetch missing definitions with the official updater and test again.")
         if verdict == "stale":
-            raise Blocked("ClamAV 报告病毒库过旧，请通过官方渠道更新后重试。"
-                          " / ClamAV reports outdated definitions. Update them from the official source and retry.")
+            raise Blocked("ClamAV 报告病毒库过旧。请让本机 AI 用官方工具更新、复查并试扫。"
+                          " / ClamAV reports outdated definitions. Ask your desktop AI to update them with the official tool, recheck and test again.")
         if verdict != "clean":
             raise Blocked(f"{self.name} 未能确认扫描通过。请检查病毒库、访问权限、扫描限制和防护记录。"
                           f" / No clean result from {self.name}. Check definitions, permissions, limits and protection history.")

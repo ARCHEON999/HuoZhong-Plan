@@ -486,7 +486,7 @@ function scanInfo(av={}){
     tr('检测到 ','Detected ')+av.name+tr('。开始时会先试扫，确认可用再下载。','. A test scan must pass before downloads begin.');
   const box=el('div');
   box.append(el('p',pending?'alert':'path',text),el('p','sub',
-    tr('支持 Windows Defender 或已安装的 ClamAV。macOS 的 XProtect 无逐文件扫描接口。查毒无法排除所有风险。','Spark supports Windows Defender or an existing ClamAV installation. XProtect on macOS has no per-file scan interface. Scans can miss threats.')));
+    tr('支持 Microsoft Defender 或已安装的 ClamAV。部署时由本机 AI 检查病毒库，按需用官方工具更新并复查。只预览时不更新。macOS 的 XProtect 无逐文件扫描接口。查毒无法排除所有风险。','Spark supports Microsoft Defender or an existing ClamAV installation. During deployment, your desktop AI checks definitions, updates them with official tools if needed and rechecks. Previewing skips updates. XProtect has no per-file scan interface. Scans can miss threats.')));
   return box;
 }
 function renderHeader(){

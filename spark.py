@@ -352,6 +352,26 @@ def probe(data_only=False):
         raise RuntimeError("部分来源无法直连 / Some sources unavailable directly")
 
 
+def check_av():
+    """Expose the installer's actual preflight to desktop assistants, without a job."""
+    result = {"scanner": "", "scan_passed": False, "error": ""}
+
+    def identify_scanner(phase, file, name):
+        result["scanner"] = name
+
+    try:
+        antivirus.preflight(identify_scanner)
+    except antivirus.Blocked as exc:
+        result["error"] = str(exc)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        result["error"] = antivirus.INTERFERENCE
+    else:
+        result["scan_passed"] = True
+    print(json.dumps(result))
+    if not result["scan_passed"]:
+        raise SystemExit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cmd = parser.add_subparsers(dest="action", required=True)
@@ -362,6 +382,7 @@ def main():
     new.add_argument("config", type=Path)
     new.add_argument("-o", "--output", type=Path, default=Path("plan.json"))
     cmd.add_parser("probe", help="直连检查 / Direct HEAD probes").add_argument("--data-only", action="store_true")
+    cmd.add_parser("check-av", help="本机杀毒试扫，不执行更新或下载 / Local antivirus test only")
     make = cmd.add_parser("build", help="制作指定分卷 / Build one volume")
     make.add_argument("plan", type=Path)
     make.add_argument("--target", required=True)
@@ -380,6 +401,8 @@ def main():
             sub.add_argument("--no-browser", action="store_true")
             sub.add_argument("--reader-only", action="store_true")
     args = parser.parse_args(sys.argv[1:] or ["wizard", "--port", "0"])
+    if args.action == "check-av":
+        return check_av()
     if args.action == "wizard":
         return wizard(args.port, not args.no_browser)
     if args.action == "plan":

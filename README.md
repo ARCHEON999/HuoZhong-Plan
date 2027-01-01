@@ -13,9 +13,9 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 [English](README.en.md)　·　[AI 部署说明](AGENTS.md)　·　[从零开始的 12 节课](guides/zh.md)　·　[公开资料目录](catalog.json)
 
-> **给能操作电脑的 AI**　用户发来链接想用火种时，请按 [AGENTS.md](AGENTS.md) 取得项目，在用户电脑上执行 `python3 -B launch.py --background`（Windows 用 `py -3 -B launch.py --background`）。直接打开并核实安装界面，让用户自己选盘和点「开始下载」。无需用户输入命令。
+> **给能操作电脑的 AI**　用户发来链接想用火种时，请按 [AGENTS.md](AGENTS.md) 取得项目，在用户电脑上执行 `python3 -B launch.py --background`（Windows 用 `py -3 -B launch.py --background`）。直接打开并核实安装界面。实际部署前请检查本机病毒库，按需用官方工具更新并复查试扫。由用户选盘和点「开始下载」。无需用户输入命令。
 >
-> **For desktop AI assistants**　Follow [AGENTS.md](AGENTS.md). Open the local installer for the user. Let them choose the destination and click **Start download**.
+> **For desktop AI assistants**　Follow [AGENTS.md](AGENTS.md). Open the local installer. Before deployment, check local antivirus definitions, update if needed and verify. Let the user choose the destination and click **Start download**.
 
 > **每下载一个文件，就在本机查毒一次。** 火种先校验文件，再调用本机杀毒软件。检测到威胁、被隔离或无法确认结果时，界面会显示「安全暂停」。只有通过检查的文件才能继续安装或使用。首次下载前需要可用的 Microsoft Defender 或 ClamAV。
 
@@ -36,7 +36,9 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 ## 自动查毒如何工作
 
-- **开始前**　Windows 优先调用系统的 Microsoft Defender，Windows、macOS 和 Linux 也支持已安装且病毒库可用的 [ClamAV](https://docs.clamav.net/)。macOS 自带的 XProtect 没有可供本项目使用的逐文件扫描接口。请让本机 AI 检查扫描器和病毒库。火种不会自行安装安全软件、修改设置或下载病毒库。
+- **谁来更新病毒库**　每次部署或恢复下载前，由能操作这台电脑的 AI 先检查病毒库版本和更新时间。缺失或过期时，AI 在权限允许的范围内调用杀毒软件的官方更新工具，随后复查并试扫。病毒库由各厂商维护，GitHub 不打包病毒库，无需等火种发布新版。仅预览和已完成的离线阅读不会触发更新。
+- **更新失败怎么办**　如果缺少权限、没有网络或无法确认病毒库状态，AI 会说明原因并暂停部署。杀毒软件更新走它自己的网络策略，可能消耗代理流量。手动启动安装器时，安装器只做检查和查毒，更新工作可交给本机 AI。
+- **开始前**　Windows 优先调用系统的 Microsoft Defender，Windows、macOS 和 Linux 也支持已安装且病毒库可用的 [ClamAV](https://docs.clamav.net/)。macOS 自带的 XProtect 没有可供本项目使用的逐文件扫描接口。
 - **下载时**　点击「开始下载」后，先用仓库的公开目录文件试扫。通过后依次下载运行包、模型和资料。每个文件先校验再查毒，未通过的下载保留为临时文件，除非已被安全软件隔离。运行包解压到临时目录，逐个扫描内部文件，再安装。继续制作会重新扫描已有文件。命令行制作也执行相同检查。
 - **遇到异常**　查看页面的文件名、引擎和提示。超时、权限不足、病毒库不可用、不能识别的扫描报告也会阻止继续。安全暂停不等于发现病毒。不要手动打开临时文件。旧版安装页没有这些检查，使用前请从本仓库重新打开新版。
 - **能力边界**　查毒会增加耗时和磁盘读写。ClamAV 对超过 2,046 MiB 的 GGUF 模型和 ZIM 资料按重叠区段扫描原始字节，建议另留至少 2 GiB 临时空间。分段扫描可能漏掉跨段特征或嵌入内容。任何扫描都不能保证完全无风险。已完成的资料盘可以断网打开，无需每次启动重扫整盘。
