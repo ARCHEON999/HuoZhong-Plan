@@ -19,7 +19,7 @@ import runtime
 from planner import HERE, GB, checked, encode, load, plan, wizard
 
 MARKER = "ARK_VOLUME_INFO.json"
-KIT = ("spark.py", "direct.py", "planner.py", "runtime.py", "hub.py", "wizard.html",
+KIT = ("spark.py", "deployment.py", "destinations.py", "launch.py", "direct.py", "planner.py", "runtime.py", "hub.py", "wizard.html",
        "runtimes.json", "catalog.json", "models.json", "example.json", "guides/zh.md", "guides/en.md",
        "README.md", "README.en.md", "AGENTS.md", "START.command", "START.bat", "start.sh")
 NOTICE = ("仅直连，不用系统或环境代理。系统级 VPN、TUN 或网关仍可能计费。\n"
@@ -68,7 +68,7 @@ def space(root, p, n):
     """Do not create a missing mount point or merge unrelated directories."""
     expected = volume_info(p, n)
     existing = 0
-    if root.is_mount():
+    if os.path.ismount(root):
         raise ValueError("请选择盘下的文件夹 / Choose a folder below the mount point")
     if root.exists():
         safe_dir(root)
@@ -91,6 +91,7 @@ def space(root, p, n):
     needed = volume["used"] - existing + volume["capacity"] - volume["budget"]
     if free < needed:
         raise RuntimeError(f"可用空间不足，含预留 / Insufficient space incl. reserve: {free/GB:.2f} < {needed/GB:.2f} GB")
+    return needed
 
 
 def stage(root, p, n):
@@ -171,7 +172,10 @@ def identify(root):
 
 def discover(p, root, extra):
     """Look only for known marker paths. Never crawl a user's files."""
+    if len(p["volumes"]) == 1:
+        return {1: root}
     paths = [Path(x).expanduser().resolve() for x in extra]
+    paths.append(Path.home() / "Spark")
     drives = []
     if sys.platform == "darwin":
         drives = list(Path("/Volumes").glob("*"))
@@ -222,7 +226,7 @@ def start_engine(root, item):
     env["HF_HUB_OFFLINE"] = "1"
     cmd = [str(binary), "-m", str(model), "--alias", "huozhong", "--host", "127.0.0.1",
            "--port", str(port), "--api-key", key, "--parallel", "1", "--ctx-size", "4096", "--reasoning", "off", "--offline", "--no-webui"]
-    proc = subprocess.Popen(cmd, cwd=binary.parent, env=env, stdin=subprocess.DEVNULL)
+    proc = subprocess.Popen(cmd, cwd=binary.parent, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
     try:
         for _ in range(360):
             if proc.poll() is not None:
@@ -302,7 +306,7 @@ def probe(data_only=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cmd = parser.add_subparsers(dest="action", required=True)
-    w = cmd.add_parser("wizard", help="图形规划 / Open local planner")
+    w = cmd.add_parser("wizard", help="图形安装 / Open the installer")
     w.add_argument("--port", type=int, default=18087)
     w.add_argument("--no-browser", action="store_true")
     new = cmd.add_parser("plan", help="离线规划 / Plan without downloading")
@@ -326,7 +330,7 @@ def main():
             sub.add_argument("--port", type=int, default=18088)
             sub.add_argument("--no-browser", action="store_true")
             sub.add_argument("--reader-only", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(sys.argv[1:] or ["wizard", "--port", "0"])
     if args.action == "wizard":
         return wizard(args.port, not args.no_browser)
     if args.action == "plan":

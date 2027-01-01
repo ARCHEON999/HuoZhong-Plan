@@ -42,6 +42,13 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             spark.stage(self.two, self.p, 3)
 
+    def test_restart_with_library_on_computer(self):
+        local = self.base / "Spark"
+        spark.stage(self.one, self.p, 1)
+        spark.stage(local, self.p, 2)
+        with patch.object(Path, "home", return_value=self.base):
+            self.assertEqual(spark.discover(self.p, self.one, []), {1: self.one, 2: local})
+
     def test_low_space_refuses_before_writing(self):
         self.disk.return_value.free = 10
         with self.assertRaises(RuntimeError):

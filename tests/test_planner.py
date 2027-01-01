@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import planner
+from deployment import Installer
 
 
 def options(*sizes, **settings):
@@ -161,14 +162,16 @@ class WizardTests(unittest.TestCase):
         # Pass a complete HTTP/1.1 request through the real handler without binding a port.
         if body is None:
             body = json.dumps(options(32)).encode()
-        headers = {"Host": self.host, "Content-Type": "application/json",
+        headers = {"Host": self.host, "Origin":"http://" + self.host, "X-Spark":"test", "Content-Type": "application/json",
                    "Content-Length": str(len(body)), **headers}
         lines = [f"{method} {path} HTTP/1.1", *(f"{k}: {v}" for k, v in headers.items()), "", ""]
         raw = "\r\n".join(lines).encode("ascii") + body
         wire = io.BytesIO()
         conn = SimpleNamespace(makefile=lambda *a: io.BytesIO(raw), sendall=wire.write)
         with patch.object(planner.Wizard, "log_message"):
-            planner.Wizard(conn, ("127.0.0.1", 12345), SimpleNamespace(server_port=17891))
+            server = SimpleNamespace(server_port=17891, token="test", jobs=Installer(False),
+                                     shutdown=lambda: setattr(self, "sent_on_exit", wire.getvalue()))
+            planner.Wizard(conn, ("127.0.0.1", 12345), server)
         with HTTPResponse(SimpleNamespace(makefile=lambda *a: io.BytesIO(wire.getvalue()))) as response:
             response.begin()
             return response.status, response.headers, response.read()
@@ -179,6 +182,14 @@ class WizardTests(unittest.TestCase):
             planner.wizard(0, open_browser=False)
             server.assert_called_once_with(("127.0.0.1", 0), planner.Wizard)
             launch.assert_not_called()
+
+    def test_exit_delivers_response_first(self):
+        self.assertEqual(self.request(path="/quit", Origin="null")[0], 403)
+        self.assertFalse(hasattr(self, "sent_on_exit"))
+        status, _, raw = self.request(path="/quit", body=b"{}")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw), {"ok": True})
+        self.assertTrue(self.sent_on_exit.endswith(raw))
 
     def test_get_and_post(self):
         code, headers, html = self.request("GET", "/", b"")
@@ -191,7 +202,14 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(headers.get_content_type(), "application/json")
         self.assertEqual(headers["Cache-Control"], "no-store")
-        self.assertEqual(json.loads(result), planner.plan(options(32)))
+        data = json.loads(result)
+        self.assertEqual(data["ticket"], "")
+        self.assertTrue(data["blocked"])
+        self.assertEqual(data["volumes"], planner.plan(options(32))["volumes"])
+        self.assertEqual(self.request(**{"X-Spark": "forged"})[0], 403)
+        self.assertEqual(self.request(path="/start", **{"X-Spark": ""})[0], 403)
+        self.assertEqual(self.request(path="/pick", Origin="null")[0], 403)
+        self.assertEqual(self.request(path="/start", body=b'{"ticket":"unknown"}')[0], 400)
 
     def test_only_local_host_and_origin(self):
         for headers in [{"Host": "example.invalid"}, {"Host": "127.0.0.1:1"},

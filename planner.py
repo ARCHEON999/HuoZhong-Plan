@@ -3,8 +3,10 @@ from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import os
 from pathlib import Path
 import re
+import secrets
 import webbrowser
 
 HERE = Path(__file__).resolve().parent
@@ -68,6 +70,15 @@ def plan(raw):
     catalog = json.loads(load(HERE / "catalog.json"))
     models = json.loads(load(HERE / "models.json"))
     wanted = [a for a in catalog if a["group"] in cfg["groups"]]
+    # Keep the original plan ID stable when no explicit selection is made.
+    if "ids" in raw:
+        requested = raw["ids"]
+        if (not isinstance(requested, list) or not requested or len(requested) > len(catalog)
+                or not all(isinstance(i, str) for i in requested)
+                or not set(requested) <= {a["id"] for a in wanted}):
+            raise ValueError("请勾选所选方向中的资料 / Choose packages in the selected subjects")
+        wanted = [a for a in wanted if a["id"] in requested]
+        cfg["ids"] = [a["id"] for a in wanted]
     choice = cfg["model"]
     if choice == "auto":
         # Leave some space for books, particularly on very small drives.
@@ -137,32 +148,67 @@ class Wizard(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ("text/html" if html else "application/json") + "; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'none'; connect-src 'self'; img-src data:; "
                          "script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(raw)
 
+    def log_message(self, *args):
+        pass
+
     def do_GET(self):
         if not self.allowed() or self.path != "/":
             return self.send_error(404)
-        self.send((HERE / "wizard.html").read_bytes(), html=True)
+        page = load(HERE / "wizard.html").replace("__SPARK_TOKEN__", self.server.token)
+        self.send(page.encode(), html=True)
 
     def do_POST(self):
-        if not self.allowed() or self.path != "/plan" or self.headers.get_content_type() != "application/json":
-            return self.send_error(403)
+        local = f"http://127.0.0.1:{self.server.server_port}"
+        if (not self.allowed() or self.headers.get("Origin") != local
+                or self.headers.get_content_type() != "application/json"
+                or self.headers.get("Transfer-Encoding")
+                or not secrets.compare_digest(self.headers.get("X-Spark", "").encode(), self.server.token.encode())
+                or self.path not in self.server.jobs.actions):
+            return self.send({"error": "请重新打开向导 / Reopen the installer"}, code=403)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 32768:
                 raise ValueError("无效请求 / Invalid request")
-            self.send(plan(json.loads(self.rfile.read(length))))
-        except (ValueError, TypeError, RecursionError) as exc:
-            self.send({"error": str(exc)}, code=400)
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("无效配置 / Invalid configuration")
+            result = self.server.jobs.actions[self.path](data)
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError, OSError, RuntimeError) as exc:
+            return self.send({"error": str(exc)[:500]}, code=400)
+        try:
+            self.send(result)
+            self.wfile.flush()
+        finally:
+            # This handler runs on a request thread. Finish the reply before
+            # stopping serve_forever, or the launcher can exit mid-response.
+            if self.path == "/quit":
+                self.server.shutdown()
 
 
 def wizard(port, open_browser):
+    from deployment import Installer
     with ThreadingHTTPServer(("127.0.0.1", port), Wizard) as server:
+        server.token = secrets.token_hex(32)
+        server.jobs = Installer(open_browser)
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(url, "  Ctrl+C 退出 / stop", flush=True)
-        if open_browser:
-            webbrowser.open(url)
-        server.serve_forever()
+        print(url, "  火种计划 / Project Spark", flush=True)
+        try:
+            ready = os.environ.pop("SPARK_READY", "")
+            if ready:
+                with open(ready, "x", encoding="ascii") as output:
+                    output.write(url)
+            if open_browser:
+                try:
+                    webbrowser.open(url)
+                except (OSError, webbrowser.Error):
+                    pass
+            server.serve_forever()
+        finally:
+            server.jobs.close()

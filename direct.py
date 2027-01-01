@@ -9,12 +9,13 @@ import re
 import shutil
 import socket
 import ssl
+import stat
 import subprocess
 import sys
 import time
 from urllib.parse import urljoin, urlsplit
 
-from runtime import _check_path
+from runtime import _check_path, _member
 
 MIRRORS = ("https://mirrors.dotsrc.org/kiwix", "https://ftp.fau.de/kiwix")
 CHUNK = 2**20
@@ -22,6 +23,10 @@ CHUNK = 2**20
 
 class RouteError(RuntimeError):
     pass
+
+
+class TransferIssue(OSError):
+    """Safe to display. Use only local descriptions and numeric status codes."""
 
 
 def interface(ip):
@@ -82,8 +87,13 @@ def response(url, offset=0, method="GET"):
     if offset:
         headers["Range"] = f"bytes={offset}-"
     for _ in range(7):
-        u = urlsplit(url)
-        if u.scheme != "https" or u.port not in (None, 443) or u.username is not None or not u.hostname:
+        try:
+            u = urlsplit(url)
+            allowed = (u.scheme == "https" and u.port in (None, 443)
+                       and u.username is None and u.hostname)
+        except ValueError:
+            allowed = False  # Never echo a malformed or signed redirect URL.
+        if not allowed:
             raise ValueError("仅允许 HTTPS / HTTPS only")
         client = Direct(u.hostname, 443, timeout=18, context=ssl.create_default_context())
         try:
@@ -114,92 +124,178 @@ def urls(item):
             yield item["url"]
 
 
-def verify(item, path):
-    """Check pinned SHA-256 or the ZIM checksum over all but the last 16 bytes."""
+def _directory(path, original=None):
     _check_path(path)
-    if not path.is_file() or path.stat().st_size != item["bytes"]:
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or (original and not os.path.samestat(original, info)):
+        raise ValueError("目录已更换或不可用 / Destination directory changed or unavailable")
+    return info
+
+
+def _regular(path):
+    _check_path(path)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
+        raise ValueError(f"拒绝使用 / Refusing path: {path.name}")
+    return info
+
+
+def _unchanged(path, expected, actual):
+    if (not expected or not actual or not os.path.samestat(expected, actual)
+            or actual.st_size != expected.st_size or actual.st_mtime_ns != expected.st_mtime_ns
+            or not stat.S_ISREG(actual.st_mode) or actual.st_nlink > 1):
+        raise ValueError(f"文件已变化 / File changed: {path.name}")
+
+
+def _opener(path, flags):
+    # A resume must never recreate a missing partial or overwrite its prefix.
+    if flags & os.O_APPEND:
+        flags &= ~os.O_CREAT
+    return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0), 0o600)
+
+
+def verify(item, path, progress=None):
+    """Check pinned SHA-256 or the ZIM checksum over all but the last 16 bytes."""
+    _directory(path.parent)
+    before = _regular(path)
+    total = item["bytes"]
+    if not before or before.st_size != total:
         raise ValueError(f"大小不符或文件缺失 / Wrong size or missing: {path.name}")
     expected = item.get("sha256")
     md5 = item.get("zim_md5")
-    if not expected and not md5:
-        raise ValueError("无校验值 / Missing digest")
-    with path.open("rb") as source:
+    if not expected and (not md5 or total < 16):
+        raise ValueError("缺少或无效的校验值 / Missing or invalid digest")
+    digest = hashlib.sha256() if expected else hashlib.md5(usedforsecurity=False)
+    limit = total if expected else total - 16
+    done = 0
+    with open(path, "rb", opener=_opener) as source:
+        _unchanged(path, before, os.fstat(source.fileno()))
+        if progress is not None:
+            progress("verify", 0, total)
+        while done < limit:
+            chunk = source.read(min(4 * CHUNK, limit - done))
+            if not chunk:
+                raise ValueError("文件截断 / Truncated file")
+            digest.update(chunk)
+            done += len(chunk)
+            if progress is not None:
+                progress("verify", done, total)
         if expected:
-            digest = hashlib.sha256()
-            for chunk in iter(lambda: source.read(4 * CHUNK), b""):
-                digest.update(chunk)
             ok = digest.hexdigest() == expected
         else:
-            digest = hashlib.md5(usedforsecurity=False)
-            left = item["bytes"] - 16
-            while left > 0:
-                chunk = source.read(min(left, 4 * CHUNK))
-                if not chunk:
-                    raise ValueError("文件截断 / Truncated file")
-                digest.update(chunk)
-                left -= len(chunk)
-            ok = digest.hexdigest() == md5 == source.read(16).hex()
+            footer = source.read(16)
+            ok = digest.hexdigest() == md5 == footer.hex()
+            if progress is not None:
+                progress("verify", done + len(footer), total)
+    _unchanged(path, before, _regular(path))
     if not ok:
         raise ValueError(f"校验失败，请隔离后重试 / Checksum mismatch, move aside and retry: {path.name}")
 
 
-def transfer(res, part, offset, total):
+def transfer(res, part, offset, total, progress=None):
+    """Only append the requested byte range. Cancellation leaves a resumable part."""
+    if not 0 <= offset < total:
+        raise ValueError("无效的断点 / Invalid offset")
     if res.status != (206 if offset else 200):
-        raise OSError(f"HTTP {res.status} (requested offset {offset})")
+        raise TransferIssue(f"HTTP {int(res.status)} (requested offset {offset})")
     if offset and res.getheader("Content-Range") != f"bytes {offset}-{total-1}/{total}":
-        raise OSError("断点位置不符 / Range mismatch")
+        raise TransferIssue("断点位置不符 / Range mismatch")
     size = res.getheader("Content-Length")
-    if size is not None and int(size) != total - offset:
-        raise OSError("源文件大小变动 / Source size changed")
+    if size is not None and str(size).strip() != str(total - offset):
+        raise TransferIssue("源文件大小变动 / Source size changed")
     if res.getheader("Content-Encoding", "identity").lower() != "identity":
-        raise OSError("不支持压缩传输 / Unexpected content encoding")
+        raise TransferIssue("不支持压缩传输 / Unexpected content encoding")
+    _directory(part.parent)
+    before = _regular(part)
+    if offset != (before.st_size if before else 0):
+        raise ValueError("断点文件已变化 / Partial file changed")
     then = time.monotonic()
     done = offset
-    with part.open("ab" if part.exists() else "xb") as f:
-        while done < total:
-            block = res.read(min(CHUNK, total - done))
-            if not block:
-                raise OSError("连接中断 / Stream ended early")
-            f.write(block)
-            done += len(block)
-            if time.monotonic() - then > 4:
-                print(f"  {done / total:.1%}  {done / 1e9:.2f} / {total / 1e9:.2f} GB", flush=True)
-                then = time.monotonic()
-        f.flush()
-        os.fsync(f.fileno())
+    # HTTPResponse.read1 returns available bytes without waiting for an entire
+    # MiB on slow connections. Always check cancellation after each write.
+    read = getattr(res, "read1", None) or res.read
+    with open(part, "ab" if before else "xb", buffering=0, opener=_opener) as f:
+        if before:
+            _unchanged(part, before, os.fstat(f.fileno()))
+        try:
+            while done < total:
+                block = read(min(CHUNK, total - done))
+                if not block or len(block) > total - done:
+                    raise TransferIssue("连接中断或数据异常 / Unexpected stream length")
+                info = os.fstat(f.fileno())
+                if info.st_size != done or info.st_nlink > 1:
+                    raise ValueError("断点文件已变化 / Partial file changed")
+                try:
+                    if f.write(block) != len(block):
+                        raise OSError("Short write")
+                except OSError as e:
+                    raise RuntimeError("写盘失败，保留断点 / Disk write failed, partial retained") from e
+                done += len(block)
+                if progress is not None:
+                    progress("download", done, total)
+                elif time.monotonic() - then > 4:
+                    print(f"  {done / total:.1%}  {done / 1e9:.2f} / {total / 1e9:.2f} GB", flush=True)
+                    then = time.monotonic()
+        finally:
+            try:
+                os.fsync(f.fileno())
+            except OSError as e:
+                raise RuntimeError("写盘同步失败 / Disk sync failed") from e
 
 
-def fetch(item, directory):
-    """Only fixed, checked manifest items are allowed by the CLI."""
-    _check_path(directory)
+def fetch(item, directory, progress=None):
+    """Download and verify. A progress callback may raise RuntimeError to stop."""
+    directory = Path(directory)
+    root = _directory(directory)
     name, total = item["file"], item["bytes"]
-    if not re.fullmatch(r"[A-Za-z0-9_+.-]+", name) or name.startswith("."):
-        raise ValueError("文件名无效 / Unsafe filename")
+    if (not re.fullmatch(r"[A-Za-z0-9_+.-]+", name) or name.startswith(".")
+            or _member(name).name != name or total <= 0):
+        raise ValueError("文件名或大小无效 / Unsafe filename or size")
     final, part = directory / name, directory / (name + ".part")
-    for path in (final, part):
-        _check_path(path)
-        if path.exists() and (not path.is_file() or path.stat().st_nlink > 1):
-            raise ValueError(f"拒绝写入 / Refusing path: {path}")
-    if final.exists():
-        verify(item, final)
+    complete = _regular(final)
+    partial = _regular(part)
+    if complete:
+        verify(item, final, progress)
         return final
+    if partial and partial.st_size > total:
+        raise ValueError("断点文件过大，已保留 / Oversized partial retained")
     print(name, flush=True)
     for url in urls(item):
-        offset = part.stat().st_size if part.exists() else 0
+        _directory(directory, root)
+        partial = _regular(part)
+        offset = partial.st_size if partial else 0
         if offset >= total:
             break
+        if progress is not None:
+            progress("download", offset, total)
         if shutil.disk_usage(directory).free < total - offset + 10_000_000:
             raise RuntimeError("可用空间不足 / Insufficient free space")
         try:
             with response(url, offset) as res:
-                transfer(res, part, offset, total)
+                # DNS, TLS and redirects can take time. Recheck the directory
+                # and partial before using the server's range response.
+                _directory(directory, root)
+                current = _regular(part)
+                if partial or current:
+                    _unchanged(part, partial, current)
+                transfer(res, part, offset, total, progress)
             break
         except (OSError, http.client.HTTPException) as e:
-            print(f"{urlsplit(url).hostname}: {e}")
-    if not part.exists() or part.stat().st_size != total:
+            # Raw network exceptions can contain signed redirect URLs.
+            reason = str(e) if isinstance(e, TransferIssue) else type(e).__name__
+            print(f"{urlsplit(url).hostname}: {reason}")
+    _directory(directory, root)
+    partial = _regular(part)
+    if not partial or partial.st_size != total:
         raise RuntimeError(f"直连中断，保留进度，未切代理 / Direct only, resume later: {name}")
-    verify(item, part)
-    if final.exists():
+    verify(item, part, progress)
+    _directory(directory, root)
+    _unchanged(part, partial, _regular(part))
+    if _regular(final):
         raise FileExistsError(final)
+    # Rename in the same directory. External exFAT volumes lack hard links.
     part.rename(final)
     return final

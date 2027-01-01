@@ -1,4 +1,9 @@
 @echo off
 cd /d "%~dp0"
-py -3 -B spark.py serve
+where py >nul 2>nul
+if errorlevel 1 (
+  python -B -s launch.py
+) else (
+  py -3 -B -s launch.py
+)
 if errorlevel 1 pause

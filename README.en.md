@@ -1,100 +1,112 @@
 # Project Spark · 火种计划
 
-[简体中文](README.md) · [Instructions for AI assistants](AGENTS.md) · [12 lessons from the ground up](guides/en.md) · [Collection catalog](catalog.json)
+Set aside a drive or some space on your computer. Spark pairs a local AI model with an offline library that fits your storage and hardware. The lessons start with safe water and food supplies and build toward industrial production, so people can keep learning even if the internet disappears.
 
-**For AI assistants** — Ask the user in their own language, “How much space can you set aside for Spark? Will you use one external drive, a folder on your computer, or several drives or partitions? If you have more than one, how many GB are available on each?” Skip questions the user has already answered. Follow [AGENTS.md](AGENTS.md) to learn about their computer and interests. Show the plan and wait for confirmation before downloading.
-
-Set aside a drive or some space on your computer. Project Spark helps you build an offline AI assistant and a local library for learning how to rebuild civilization from scratch, from basic survival skills to industrial production.
-
-**To get started, send this link to an AI assistant that can read web pages.**
+**Send this link to an AI assistant that can run commands on your computer.** It can open the installer for you. You choose what goes where and click **Start download**. You don't need to type any commands. Spark downloads over direct connections only.
 
 ```text
 https://github.com/ARCHEON999/HuoZhong-Plan
 ```
 
-If the assistant just summarizes the page, add “Follow AGENTS.md in this repository to help me build Project Spark. Ask how much storage I have first.” If it cannot open the link, paste [the instructions](https://raw.githubusercontent.com/ARCHEON999/HuoZhong-Plan/main/AGENTS.md) into the chat. Only an assistant with access to your computer can run commands for you.
+[简体中文](README.md) · [Instructions for AI assistants](AGENTS.md) · [12 lessons from the ground up](guides/en.md) · [Collection catalog](catalog.json)
+
+> **For desktop AI assistants** — Follow [AGENTS.md](AGENTS.md). Get a clean copy of the project and run `python3 -B launch.py --background` on macOS or Linux, or `py -3 -B launch.py --background` on Windows, on the user's computer. Check that the local installer opens. Leave drive selection and **Start download** to the user.
+
+## From the link to your offline workspace
+
+1. **Send the link.** If the assistant only describes the project, say “Open the Spark installer on my computer and wait for me to choose the drives.” If it cannot read the link, paste [the assistant instructions](https://raw.githubusercontent.com/ARCHEON999/HuoZhong-Plan/main/AGENTS.md) into the chat. The installer detects your operating system, RAM and free space. Opening it and previewing plans leave your destination drives untouched.
+2. **Choose your storage and books.** Select one external drive, a folder on your computer or several drives. Set a budget in GB for each volume. Choose subjects or open **Choose individual archives** to search and select books. Spark recommends a model based on RAM and space on the first volume. Choose **Library only** to skip the model.
+3. **Review the plan and start.** Click **Preview my plan**. Check the destination of each volume, estimated download size and any books that did not fit. Click **Start download**. Spark downloads and verifies the selected files, prepares the reader and any AI runtime, then opens the local workspace. Keep the computer awake and all destination drives connected. You can pause, resume or retry after a connection failure.
+4. **Try it out.** Search for “Drinking water and hygiene”, then select a downloaded book and try a short keyword. If you installed a model, choose **Ask local AI**. Open the numbered references to check its answer. Spark flags answers without matching sources. When finished, use **Stop workspace and AI**, then **Quit installer** before ejecting the drives.
+
+**Only have a web chat?** A link on its own cannot launch a program on your computer. [Download the ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip) and extract it. Double-click `START.command` on macOS or `START.bat` on Windows. On Linux, run `start.sh` from your file manager. The launchers need a compatible Python installation.
 
 ## Network costs and privacy
 
-> **Spark’s downloader uses direct connections only.** It ignores system HTTP, HTTPS and SOCKS proxies and proxy environment variables. If a direct connection fails, the downloader stops. You can leave an ordinary system proxy enabled. Spark does not change your proxy settings.
+> **The installer must use direct connections for all downloads and retries.** Spark ignores system HTTP, HTTPS and SOCKS proxies and proxy environment variables. It never falls back to a proxy when a direct connection fails. It leaves your network settings unchanged.
 
-- **If you pay for proxy traffic**, particularly in mainland China, run `python3 spark.py probe` first. Check connection records and usage in your proxy client, then try a small download. The downloader checks the route on each connection and redirect. It stops if it detects a common virtual interface, a synthetic IP address or an interface it cannot identify. On macOS it also binds the connection to the detected interface.
-- **TUN mode, VPNs, transparent proxies and router-level proxies** can still intercept traffic outside the application. Your provider or a third party may charge for that traffic. Opening GitHub in a browser, downloading this repository and installing Python are outside the downloader’s control.
-- GitHub hosts the tools, original guides and public download lists. You download the books and models directly from their sources. Spark needs no cloud storage account. It uploads no personal files and sends no telemetry. **Keep your drive contents, private files and personal plan off GitHub.** Folder names, drive letters and questions stay on your computer. Anything you send to another AI service is subject to that service’s privacy policy.
+- **If you pay for proxy traffic**, particularly in mainland China, try **Library only** and select a single small archive such as DevDocs Bash (about 0.57 MB). The first installation also downloads the reader. Check connection records and usage in your proxy client. Spark checks the route on each connection and redirect. It stops on common virtual interfaces, synthetic IP addresses or interfaces it cannot identify. On macOS it also binds each connection to the detected interface.
+- **VPNs, TUN mode, transparent proxies and router-level proxies** can still intercept traffic outside the application. Your provider or a third party may charge for that traffic. Opening GitHub in a browser, downloading this repository and installing Python are outside Spark's control.
+- **Your library stays local.** GitHub hosts the tools, original guides and public download lists. Your computer fetches books and models from their sources. Spark requires no cloud account and sends no telemetry. Keep your drive contents, private files and personal plan off GitHub. Folder names, drive letters and questions stay on your computer. Anything you share with a separate AI service follows that service's privacy policy.
 
 ## What you can do with Spark
 
-Start with the [12 lessons](guides/en.md). Learn about safe water storage, literacy, measurement, farming and food reserves. Then explore technical drawing, materials, machines, electricity, repair and interchangeable parts. Each lesson includes an exercise, a way to check your work and titles to look up. Try searching for “Drinking water and hygiene”, ask the local AI to explain it in plain language, then open the numbered references under the answer to check the source.
+The [12 lessons](guides/en.md) begin with safe water storage, literacy, measurement, farming and food reserves. Then explore technical drawing, materials, machines, electricity, repair and interchangeable parts. Each lesson includes a practical exercise, a way to check your work and titles to look up. Try asking the local AI to explain a passage in plain language, then compare its explanation with the original.
 
 | Available storage | How Spark uses it |
 | --- | --- |
-| One external drive | One folder holds the model, local workspace, guides and selected books. |
+| One external drive | One folder holds the model, workspace, guides and selected books. |
 | Space on your computer | Enter the GB you can spare and choose an empty folder. Your existing file system stays in place. |
-| Several drives or partitions | Plan up to 16 volumes of different sizes, each with its own label. Volume 1 holds the AI and launcher. The other volumes hold additional collections. Build them one at a time and connect them together to search across them. |
+| Several drives or partitions | Plan up to 16 volumes of different sizes, each with its own label. Volume 1 holds the AI and launcher. Other volumes hold additional collections. Connect all drives during graphical setup and to search the entire library. |
 
-Spark reserves 4% of each volume and another 1 GB on the first volume for the runtime. It uses decimal GB and keeps each file intact. It never formats drives, changes partitions or creates a RAID array. Keep separate backups of important material. Spreading files across drives provides extra capacity without redundancy.
+Spark reserves 4% of each volume and another 1 GB on the first volume for software. It uses decimal GB and keeps each file intact. It never formats drives, changes partitions or creates a RAID array. Count shared free space only once. Keep separate backups of important material, since spreading files across drives provides no redundancy.
 
-**Two sample plans** use all 10 subjects with Chinese-language sources preferred. The estimates include the model and collections. The runtime has its own allowance.
+**Two sample plans** use all 10 subjects with Chinese-language sources preferred. The estimates include the model and collections. The software has its own allowance.
 
 | Space available | Computer RAM | Automatic selection | Estimated space used |
 | --- | --- | --- | --- |
-| 512 GB | 16 GB | Qwen3-8B | 487.01 GB with 86 collections |
-| 4 × 500 GB | 64 GB | Qwen3-32B | 214.69 / 221.25 / 220.35 / 215.14 GB with 90 collections |
+| 512 GB | 16 GB | Qwen3-8B | 487.01 GB with 86 archives |
+| 4 × 500 GB | 64 GB | Qwen3-32B | 214.69 / 221.25 / 220.35 / 215.14 GB with 90 archives |
 
-The 90 [Kiwix](https://library.kiwix.org/) archives total about 851.67 GB. Choose from education, reference, water and shelter, health, agriculture, industry, science, computing, maps and the humanities. With limited space, select fewer subjects, use a smaller model or build a library without AI. The language preference affects priority. Archives retain their original language, and some are available in only one language.
+The 90 [Kiwix](https://library.kiwix.org/) archives total about 851.67 GB. Choose from education, reference, water and shelter, health, agriculture, industry, science, computing, maps and the humanities. With limited space, select fewer subjects, use a smaller model or build a library without AI. Language preference affects priority. Archives retain their original language, and some are available in only one language.
 
-## Build your library
+## Use an existing library
 
-**You need internet access for setup. Once prepared, the library works offline.** If possible, build it on the computer where you will use it.
+- **Reopen Spark.** Use the same launcher inside the `Spark` folder on volume 1. A prepared drive opens the offline workspace directly. The launcher chooses an available port on `127.0.0.1`. Closing the browser tab leaves the service running. When using a standalone launcher, press Ctrl+C in its terminal and wait for it to exit before ejecting your drives.
+- **Resume an interrupted installation.** Reopen the installer from the original project folder. Connect the destination drives and click **Refresh drives**. Select any custom folders again, choose **Restore this plan**, review the preview and start. Spark verifies and reuses completed files. Partial downloads resume when the source supports it. Choose a new folder if an existing one belongs to a different plan.
+- **Find other volumes.** Spark looks for folders named `Spark` at common mount points and matches volumes from the same plan. Drive letters may change without affecting volume numbers. Restart the workspace after swapping drives. The advanced instructions below cover custom folders.
+- **Read diagrams and watch videos.** The workspace extracts searchable text from the first 4 MiB of each entry. For the original layout, maps, videos or interactive pages, prepare a compatible [Kiwix reader](https://kiwix.org/en/applications/) separately. Search with keywords in the source language. For a Chinese collection, try a short Chinese term and ask the local AI for an explanation in English.
+- **Rehearse offline.** Disconnect from the internet and restart Spark. Check search, references and model responses. AI can make mistakes and historical material can be outdated. For decisions involving health, drinking water, electrical systems, construction or other safety risks, check current authoritative guidance and consult qualified professionals. A library alone cannot guarantee that a community can rebuild.
 
-Install standard 64-bit [CPython](https://www.python.org/downloads/) 3.11–3.15. We recommend 3.12. Automatic runtime setup supports macOS 13 or later on Apple silicon and Intel, Windows x64, and Linux x64 with glibc 2.27 or later and the `ip` command. For Linux, Ubuntu 24.04 or later is recommended. Use a file system that supports large files, such as exFAT, APFS or NTFS. Many archives exceed the FAT32 file size limit.
+## Requirements and sources
 
-1. [Download the project ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `spark.py`. On Windows, you can replace `python3` with `py -3`.
+**Setup needs internet access. A prepared library works offline.** Run the graphical installer on the computer that will use Spark. The launcher looks for an existing Python installation. If needed, ask your assistant to set up standard 64-bit [CPython](https://www.python.org/downloads/) 3.11–3.15. We recommend 3.12.
 
-2. Run the following command to open the local wizard in your browser. Choose a storage layout, enter the available GB on each drive, select the operating system, enter the computer’s **RAM** and choose subjects. Review each volume and any omitted items. Save `plan.json` in the project folder, then press Ctrl+C in the terminal to close the wizard. This step only creates a plan.
+Automatic runtime setup supports macOS 13 or later on Apple silicon and Intel, Windows x64, and Linux x64 with glibc 2.27 or later and the `ip` command. Ubuntu 24.04 or later is recommended for Linux. Use a file system that supports large files, such as exFAT, APFS or NTFS. Many archives exceed the FAT32 file size limit.
+
+The installer uses a dedicated `Spark` folder at each destination. Volume 1 keeps the launchers, model and runtime packages. Before moving it to another computer, check operating system, architecture and Python compatibility.
+
+[Models](models.json) come from Qwen's official repositories on ModelScope. The [reader and engine](runtimes.json) use libzim from PyPI and llama.cpp from GitHub. Models, runtime packages and some collections use pinned SHA-256 hashes. Other archives use their built-in ZIM checksums to detect transfer errors. Kiwix content comes directly from [Dotsrc](https://mirrors.dotsrc.org/kiwix/), [FAU](https://ftp.fau.de/kiwix/) and [Kiwix](https://download.kiwix.org/). Each source has its own licensing, attribution and regional terms. Download and use material only where permitted.
+
+<details>
+<summary>Advanced use · Command line and one drive at a time</summary>
+
+1. [Download the project ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `spark.py`. On Windows, replace `python3` with `py -3`.
+
+2. Open the wizard. Select a storage layout, enter the available GB on each drive, check the operating system and RAM and choose subjects. You can start in the browser or continue manually. For manual setup, preview the plan, expand **Save a copy of the plan**, download `plan.json` to the project folder and quit the installer.
 
    ```sh
    python3 spark.py wizard
    ```
 
-3. Check the direct connection first. Replace the sample target with a new folder on your drive. Examples include `E:\Spark` on Windows, `/media/your-username/drive-name/Spark` on Linux and `./MySpark` for local storage. Make sure the drive is mounted. **Choose a folder below the drive root.** Check the destination and download size shown in the terminal. Type `BUILD` to start.
+3. Check the direct connection. Replace the sample target below with a new folder on your mounted drive. Examples include `E:\Spark` on Windows, `/media/your-username/drive-name/Spark` on Linux and `./MySpark` for local storage. **Choose a folder below the drive root.** Review the destination and transfer size. Type `BUILD` to start.
 
    ```sh
    python3 spark.py probe
    python3 spark.py build plan.json --volume 1 --target "/Volumes/MyDrive/Spark"
    ```
 
-4. For multiple volumes, use the same plan and change the volume number to 2, 3, 4 and so on. Set the matching destination each time. You can connect one drive at a time. Each volume gets a `CONTENTS.txt` and an `ARK_VOLUME_INFO.json`. If a transfer stops, rerun the same command. Downloads resume where the source supports it. Verify each volume when complete. Reading an entire large drive can take a while.
+4. For multiple volumes, use the same plan and change the volume number to 2, 3, 4 and so on. Set the matching destination each time. The command line lets you connect one drive at a time. Each volume gets a `CONTENTS.txt` and an `ARK_VOLUME_INFO.json`. If a transfer stops, rerun the same command. Verify each completed volume. Reading an entire large drive can take a while.
 
    ```sh
    python3 spark.py verify --target "/Volumes/MyDrive/Spark"
    ```
 
-## Use Spark offline
-
-Open the Spark folder on volume 1. Double-click `START.command` on macOS or `START.bat` on Windows. On Linux run `sh start.sh`. Alternatively, run the first command below from that folder. The workspace listens only on your computer at [127.0.0.1:18088](http://127.0.0.1:18088/) by default. Closing the browser leaves the service running. **Press Ctrl+C in the launch window**, wait for the process to exit, then eject the drive through your operating system.
+Run these commands from the prepared folder on volume 1. Repeat `--extra` to add more custom folders.
 
 ```sh
+# Start the offline workspace
 python3 spark.py serve
 # Read without starting the AI model
 python3 spark.py serve --reader-only
-# Add a custom folder or a missing volume. Repeat --extra for more volumes.
+# Add a custom folder or missing volume
 python3 spark.py serve --extra "/Volumes/Books/Library2"
 ```
 
-Spark looks for folders named `Spark` at common mount points and matches volumes from the same plan. Drive letters can change without affecting volume numbers. Search all connected volumes together and check which ones are missing. Restart the workspace after swapping drives.
+- **Try one small archive.** Create a plan with `python3 spark.py plan example.json -o plan.json` using [example.json](example.json), or use your own plan. Find the volume containing `t4_devdocs_bash` in `plan.json`. Add `--only t4_devdocs_bash` to that volume's build command. This downloads just that archive, about 0.57 MB, and skips the model, reader and engine. Remove the option and rerun the command to build the rest of the volume.
+- **Prepare on a different computer.** Add `--no-runtime` when building. While the destination computer is still online, run `python3 spark.py prepare` from volume 1 on that computer. It prepares the local reader and any required inference engine. That computer still needs Python.
+- **Handle a runtime site timeout.** Run `python3 spark.py probe --data-only`. If both data sources pass, build with `--no-runtime` and run `python3 spark.py prepare` on volume 1 once the connection is available.
+- **Recover from interrupted downloads or failed verification.** Keep the `.part` file and retry. If the source refuses to resume or a file is corrupt, move the affected file elsewhere and retry. A pinned version may disappear. Leave plan URLs and verification checks intact. After a catalog update, make a new plan to avoid mixing versions.
+- **Adjust a plan.** Use actual free space and count shared capacity only once. The API and graphical installer use the same planner. See [AGENTS.md](AGENTS.md) for assistant setup and [example.json](example.json) for configuration.
 
-Use keywords in the source language. For a Chinese collection, try a short Chinese term and ask the local AI to explain the results in English. The workspace extracts searchable text from the first 4 MiB of each entry. To view original diagrams, maps, videos or interactive pages, prepare a compatible [Kiwix reader](https://kiwix.org/en/applications/) separately.
-
-**Test before going offline.** Restart the workspace, search for “Drinking water and hygiene”, then select a downloaded book and search for a short term. Choose **Ask local AI** and open the references to verify the answer. If there are no matches, the answer is marked as having no sources.
-
-AI can make mistakes and historical material can be outdated. For decisions involving health, drinking water, electrical systems, construction or other safety risks, check current authoritative standards and consult qualified professionals. Rebuilding civilization is the project’s aim. A library alone cannot guarantee that outcome.
-
-## Common questions
-
-- **Can I try a small download first?** Create a plan from [example.json](example.json) or use your own. Find the volume containing `t4_devdocs_bash` in `plan.json`. Add `--only t4_devdocs_bash` to the build command for that volume. This downloads just that archive, about 0.57 MB, and skips the model and engine. Remove the option and rerun the command to build the rest of the volume.
-- **What if I build on a different computer?** Add `--no-runtime` when building. While the destination computer is still online, run `python3 spark.py prepare` from volume 1 on that computer. It prepares the local reader and any required inference engine. The destination computer still needs Python.
-- **Only the runtime site times out?** Run `python3 spark.py probe --data-only`. If both data sources pass, build with `--no-runtime` and run `python3 spark.py prepare` on volume one when the connection is available.
-- **What if a direct download stops or verification fails?** Keep the `.part` file and retry. If the source refuses to resume or a file is corrupt, move the affected file elsewhere and retry. A pinned version may disappear from its source. Leave plan URLs and verification checks intact. After a catalog update, make a new plan to avoid mixing versions.
-- **What if the archives are too large or downloads are too slow?** Replan using actual free space. Count shared space on the same disk only once. The API and wizard use the same algorithm. To plan in a terminal, run `python3 spark.py plan example.json -o plan.json`. See [AGENTS.md](AGENTS.md) for configuration options.
-- **Where do the files come from?** [Models](models.json) come from Qwen’s official repositories on ModelScope. The [reader and engine](runtimes.json) use libzim from PyPI and llama.cpp from GitHub. The models, engine and some collections use pinned SHA-256 hashes. Other archives use their built-in ZIM checksums to detect transfer errors. Kiwix content comes directly from [Dotsrc](https://mirrors.dotsrc.org/kiwix/), [FAU](https://ftp.fau.de/kiwix/) and [Kiwix](https://download.kiwix.org/). Each source has its own licensing, attribution and regional terms. Download and use material only where permitted.
+</details>
