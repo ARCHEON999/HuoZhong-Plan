@@ -14,12 +14,15 @@ import sys
 import time
 from urllib.parse import urlsplit
 
+import antivirus
 import direct
 import runtime
 from planner import HERE, GB, checked, encode, load, plan, wizard
 
 MARKER = "ARK_VOLUME_INFO.json"
+PENDING = (".spark-data-pending", ".spark-runtime-pending")
 KIT = ("spark.py", "deployment.py", "destinations.py", "launch.py", "direct.py", "planner.py", "runtime.py", "hub.py", "wizard.html",
+       "antivirus.py", "clamav.py", "defender.py",
        "runtimes.json", "catalog.json", "models.json", "example.json", "guides/zh.md", "guides/en.md",
        "README.md", "README.en.md", "AGENTS.md", "START.command", "START.bat", "start.sh")
 NOTICE = ("仅直连，不用系统或环境代理。系统级 VPN、TUN 或网关仍可能计费。\n"
@@ -123,11 +126,50 @@ def confirm(yes):
         raise SystemExit("未开始 / Cancelled")
 
 
-def prepare(root, p):
+def begin_scan(root, p, n, kind=0):
+    # A disconnected or interrupted drive must remain blocked across restarts.
+    path = root / PENDING[kind]
+    runtime._check_path(path)
+    present = path.exists()
+    new_file(path, encode(volume_info(p, n)).encode())
+    return present
+
+
+def finish_scan(root, p, n, kind=0):
+    path = root / PENDING[kind]
+    runtime._check_path(path)
+    expected = encode(volume_info(p, n)).encode()
+    if (not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size != len(expected)
+            or path.read_bytes() != expected):
+        raise antivirus.Blocked(antivirus.INTERFERENCE)
+    path.unlink()
+
+
+def check_ready(root):
+    for flag in PENDING:
+        path = root / flag
+        runtime._check_path(path)
+        if path.exists():
+            raise antivirus.Blocked("本卷查毒未完成，请回原安装器恢复方案。"
+                                    " / Scans incomplete. Resume this plan in the original installer.")
+
+
+def console_scan(phase, file, name):
+    print(f"查毒 / Scanning · {name} · {file}", flush=True)
+
+
+def prepare(root, p, guard=None):
     platform = runtime.host().split("-")[0]
     if {"macos": "mac"}.get(platform, platform) != p["config"]["platform"]:
         raise RuntimeError("请到目标系统执行 prepare / Run prepare on the target OS")
-    runtime.prepare(root, direct.fetch, p["model"] != "none")
+    if guard is None:
+        guard = antivirus.preflight(console_scan)
+    begin_scan(root, p, 1, 1)
+    def fetch(item, folder):
+        return direct.fetch(item, folder, guard=guard)
+    runtime.prepare(root, fetch, p["model"] != "none", guard=guard)
+    guard.recheck()
+    finish_scan(root, p, 1, 1)
     print("已准备离线运行环境 / Offline runtime prepared")
 
 
@@ -148,12 +190,17 @@ def build(args):
     if install:
         print("另备阅读器和引擎，已预留 1 GB / Reader and engine included in 1 GB reserve")
     confirm(args.yes)
+    guard = antivirus.preflight(console_scan)
     stage(root, p, n)
+    pending = begin_scan(root, p, n)
     for a in items:
-        direct.fetch(a, root / "data")
+        direct.fetch(a, root / "data", guard=guard)
     if install:
-        prepare(root, p)
-    print("所选文件校验通过 / Selected files verified", root)
+        prepare(root, p, guard)
+    guard.recheck()
+    if not (pending and args.only):
+        finish_scan(root, p, n)
+    print("所选文件校验和查毒通过 / Selected files verified and scanned", root)
     if args.only or (n == 1 and not install):
         print("分步制作，完整状态请用 verify 核对 / Partial build. Run verify to check.")
 
@@ -199,8 +246,9 @@ def discover(p, root, extra):
             meta = json.loads(load(marker))
             index = meta["index"]
             if type(index) is int and index > 1 and volume_info(p, index) == meta:
+                check_ready(path)
                 roots.setdefault(index, path)
-        except (ValueError, OSError, TypeError, KeyError):
+        except (ValueError, OSError, TypeError, KeyError, antivirus.Blocked):
             continue
     return roots
 
@@ -262,6 +310,7 @@ def stop(proc):
 
 
 def serve(args, root, p):
+    check_ready(root)
     roots = discover(p, root, args.extra)
     print("已连接 / Connected", sorted(roots))
     runtime._check_path(root / "vendor")

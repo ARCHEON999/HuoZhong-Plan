@@ -7,12 +7,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import antivirus
 import planner
 import spark
 
 
 class BuildTests(unittest.TestCase):
     def setUp(self):
+        scanner = patch.object(antivirus, "detect", return_value=("Fixture", None, lambda *a: "clean"))
+        scanner.start()
+        self.addCleanup(scanner.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.base = Path(directory.name).resolve()
@@ -86,7 +90,7 @@ class BuildTests(unittest.TestCase):
             fetch.assert_not_called()
             with patch("builtins.input", return_value="BUILD"):
                 spark.main()
-            fetch.assert_called_once_with(item, self.one / "data")
+            fetch.assert_called_once_with(item, self.one / "data", guard=unittest.mock.ANY)
             install.assert_not_called()
 
     def test_tampered_plan(self):
@@ -97,6 +101,25 @@ class BuildTests(unittest.TestCase):
         path.write_text(planner.encode(fake), encoding="utf-8")
         with self.assertRaises(ValueError):
             spark.identify(self.one)
+
+    def test_cli_yes_does_not_bypass_antivirus(self):
+        config = self.base / "plan.json"
+        config.write_text(planner.encode(self.p), encoding="utf-8")
+        cmd = ["spark.py", "build", str(config), "--target", str(self.one), "--yes", "--no-runtime"]
+        with patch.object(spark.sys, "argv", cmd), patch.object(spark.direct, "fetch") as fetch, \
+             patch.object(antivirus, "detect", side_effect=antivirus.Blocked("offline")), \
+             contextlib.redirect_stdout(io.StringIO()), self.assertRaises(antivirus.Blocked):
+            spark.main()
+        self.assertFalse(self.one.exists())
+        fetch.assert_not_called()
+
+    def test_pending_second_volume_is_not_opened(self):
+        spark.stage(self.one, self.p, 1)
+        spark.stage(self.two, self.p, 2)
+        spark.begin_scan(self.two, self.p, 2)
+        self.assertEqual(spark.discover(self.p, self.one, [self.two]), {1: self.one})
+        spark.finish_scan(self.two, self.p, 2)
+        self.assertEqual(spark.discover(self.p, self.one, [self.two])[2], self.two)
 
 
 if __name__ == "__main__":

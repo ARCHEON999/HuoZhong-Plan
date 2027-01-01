@@ -12,7 +12,7 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 > **For desktop AI assistants** — Follow [AGENTS.md](AGENTS.md). Get a clean copy of the project and run `python3 -B launch.py --background` on macOS or Linux, or `py -3 -B launch.py --background` on Windows, on the user's computer. Check that the local installer opens. Leave drive selection and **Start download** to the user.
 
-> **Download safety**　Files come from several third-party servers. Before the user clicks **Start download**, the assisting AI should verify the sources and check whether local antivirus protection is active. Scan each file as it arrives. Pause and alert the user if a source looks suspicious or a scanner raises an alert. State clearly if scanning is unavailable. Spark’s integrity checks cannot detect malware on their own.
+> **Spark scans each download locally.** It verifies the file, then requests a verdict from local antivirus software. A threat, quarantine or uncertain result triggers a **Security pause**. Only cleared files proceed to installation or use. You need a working Microsoft Defender or ClamAV scanner before downloading.
 
 ## From the link to your offline workspace
 
@@ -23,13 +23,26 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 **Only have a web chat?** A link on its own cannot launch a program on your computer. [Download the ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip) and extract it. Double-click `START.command` on macOS or `START.bat` on Windows. On Linux, run `start.sh` from your file manager. The launchers need a compatible Python installation.
 
+## If 360 or another antivirus blocks Spark
+
+1. **Pause and keep protection on.** Check protection history, blocked events or quarantine. Match the time, filename, source and detection. A blocked launcher can prevent the installer page from opening. Ask your assistant to check the repository and the alert first.
+2. **Avoid blanket exceptions.** Leave suspect files quarantined. Never whitelist a whole drive, disable protection or force a program to run as administrator. If uncertain, keep the task paused and consult the security vendor. After confirming and resolving a false positive, choose **Retry scan**. The installer rechecks existing files and may need to download missing files again.
+3. **Check which scanner is available.** 360 can take over Windows protection, leaving Defender unavailable. Spark has no direct per-file integration with 360. Without a supported scanner, you can preview a plan, but downloading will pause before the first transfer.
+
+## How automatic scanning works
+
+- **Before downloading.** Spark prefers Microsoft Defender on Windows. It also supports an existing [ClamAV](https://docs.clamav.net/) installation with working definitions on Windows, macOS and Linux. Apple's XProtect offers no supported per-file verdict for this workflow. Ask your desktop assistant to check the engine and definitions. Spark does not install security software, change settings or fetch definitions.
+- **During setup.** Clicking **Start download** first tests the scanner with the public catalog file. Spark verifies and scans each runtime package, model and archive in sequence. Unapproved files remain temporary unless quarantined. The installer also scans each extracted runtime file in a private staging directory before installation. Resuming rechecks existing files. Command-line builds have the same safeguards.
+- **On a security pause.** Read the filename, engine and message. Timeouts, missing permissions, unusable definitions and unknown scanner reports also stop the job. A pause alone does not establish infection. Leave temporary files unopened. Older installers lack these checks. Open a fresh copy of the current version.
+- **Limits.** Scanning adds time and disk activity. For GGUF and ZIM files larger than 2,046 MiB, ClamAV scans overlapping windows of raw bytes. Allow at least 2 GiB of extra temporary space. This can miss patterns spanning windows or embedded content. Scanners can miss threats. A completed library works offline without a full rescan on every restart.
+
 ## Network costs and privacy
 
 > **The installer must use direct connections for all downloads and retries.** Spark ignores system HTTP, HTTPS and SOCKS proxies and proxy environment variables. It never falls back to a proxy when a direct connection fails. It leaves your network settings unchanged.
 
 - **If you pay for proxy traffic**, particularly in mainland China, try **Library only** and select a single small archive such as DevDocs Bash (about 0.57 MB). The first installation also downloads the reader. Check connection records and usage in your proxy client. Spark checks the route on each connection and redirect. It stops on common virtual interfaces, synthetic IP addresses or interfaces it cannot identify. On macOS it also binds each connection to the detected interface.
 - **VPNs, TUN mode, transparent proxies and router-level proxies** can still intercept traffic outside the application. Your provider or a third party may charge for that traffic. Opening GitHub in a browser, downloading this repository and installing Python are outside Spark's control.
-- **Your library stays local.** GitHub hosts the tools, original guides and public download lists. Your computer fetches books and models from their sources. Spark requires no cloud account and sends no telemetry. Keep your drive contents, private files and personal plan off GitHub. Folder names, drive letters and questions stay on your computer. Anything you share with a separate AI service follows that service's privacy policy.
+- **Your library stays local.** GitHub hosts tools, original guides and public download lists. Spark does not send files to online scanners or collect telemetry. Your antivirus software follows its own policies for cloud protection, sample submission, updates and network use. Keep personal files, drives and plans off GitHub. Remove private paths and account details before asking anyone for help.
 
 ## What you can do with Spark
 

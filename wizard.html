@@ -152,6 +152,11 @@ summary{cursor:pointer;font-weight:600;color:var(--green)}
 #job:focus{outline:none}
 #job-files{font-variant-numeric:tabular-nums}
 #job-controls{margin-top:12px}
+#job.blocked{border:2px solid #c65d26}
+#job.blocked h2,#job.blocked #job-state{color:#903b12}
+#job.blocked .fill{background:#c65d26}
+#job.blocked #job-error{font-weight:600}
+#actions .alert{margin-top:12px}
 #preview.active .summary{display:none}
 #preview.active #report{display:none}
 #preview.active #actions{display:none}
@@ -332,6 +337,7 @@ input:not([type=checkbox]),select{font-size:16px;padding:0 7px}
       <div class="action-box" id="actions">
         <button class="primary" id="submit" type="submit"><span data-en="Preview my plan">生成分配预览</span><span aria-hidden="true">→</span></button>
         <p class="sub" data-en="This step only calculates a plan on your computer. No automatic downloads, formatting or writes to your drives.">这一步只在本机计算方案，不会自动下载、格式化或向目标盘写入文件。</p>
+        <div id="av-info"></div>
       </div>
       <p class="alert" id="error" role="alert" hidden></p>
       <section class="card" id="job" hidden tabindex="-1">
@@ -340,6 +346,7 @@ input:not([type=checkbox]),select{font-size:16px;padding:0 7px}
         <div class="meter" id="job-meter" role="progressbar" aria-label="下载进度 · Download progress" aria-valuemin="0" aria-valuemax="100"><span class="fill" id="job-fill"></span></div>
         <div class="row small"><span id="job-files"></span><span id="job-speed"></span></div>
         <p class="sub" id="job-file"></p>
+        <p class="sub" id="av-progress"></p>
         <p class="path dest" id="job-location" hidden></p>
         <p class="sub" id="job-message"></p>
         <p class="alert" id="job-error" role="alert" hidden></p>
@@ -471,6 +478,17 @@ function reset(){
   $('submit').firstElementChild.textContent=tr('生成分配预览','Preview my plan');
   updateTotals();
 }
+function scanInfo(av={}){
+  const pending=av.error||!av.name;
+  const text=pending?
+    tr('本机查毒不可用。','Local antivirus unavailable. ')+
+    message(av.error)+tr(' 开始时会重新检测，若仍不可用，将在下载前暂停。',' Spark will check again at start and pause before downloading if unavailable.'):
+    tr('检测到 ','Detected ')+av.name+tr('。开始时会先试扫，确认可用再下载。','. A test scan must pass before downloads begin.');
+  const box=el('div');
+  box.append(el('p',pending?'alert':'path',text),el('p','sub',
+    tr('支持 Windows Defender 或已安装的 ClamAV。macOS 的 XProtect 无逐文件扫描接口。查毒无法排除所有风险。','Spark supports Windows Defender or an existing ClamAV installation. XProtect on macOS has no per-file scan interface. Scans can miss threats.')));
+  return box;
+}
 function renderHeader(){
   const count=targets().filter(t=>!t.error&&(
     mode==='multi'||(mode==='single'?t.kind!=='local':t.kind!=='drive'))).length;
@@ -478,6 +496,7 @@ function renderHeader(){
     tr('找到 '+count+' 个可选位置','Available destinations · '+count);
   $('refresh').disabled=scanning;
   if(setup){
+    $('av-info').replaceChildren(scanInfo(setup.antivirus));
     const platform={mac:'macOS',windows:'Windows',linux:'Linux'}[setup.platform];
     $('detected').textContent=tr('已检测到 ','Detected · ')+(platform||'—')+' · '+
       (setup.ram?setup.ram+' GB '+tr('内存','RAM'):tr('请确认内存','Check RAM'))+
@@ -743,10 +762,15 @@ function renderCatalog(){
   renderGroups();
   renderBooks();
 }
+function pageTitle(blocked=false){
+  const title=blocked?tr('安全暂停 · 火种计划','Security pause · Project Spark'):
+    tr('火种计划 · 制作离线知识库','Project Spark · Build an offline library');
+  if(document.title!==title) document.title=title;
+}
 function renderLanguage(value){
   language=value;
   document.documentElement.lang=language==='en'?'en':'zh-CN';
-  document.title=tr('火种计划 · 制作离线知识库','Project Spark · Build an offline library');
+  pageTitle(currentJob?.state==='blocked');
   for(const n of translations) n.textContent=n.dataset[language];
   $('en').setAttribute('aria-pressed',String(language==='en'));
   $('zh').setAttribute('aria-pressed',String(language==='zh'));
@@ -808,7 +832,7 @@ function files(items,caption){
   return details;
 }
 function savePlan(p){
-  const {ticket,blocked,paths,runtime_bytes,...portable}=p;
+  const {ticket,blocked,paths,runtime_bytes,antivirus,...portable}=p;
   const blob=new Blob([JSON.stringify(portable,null,2)+'\n'],{type:'application/json'});
   const href=URL.createObjectURL(blob);
   const link=el('a');
@@ -885,6 +909,7 @@ function renderReport(p){
     }));
   }
   output.append(el('p','note',tr('请核对每卷位置和流量。只走直连，失败不切换代理。系统 VPN、TUN 或路由器仍可能产生费用。下载期间请保持所有硬盘连接。','Check each destination and the data usage. Direct connections only, with no proxy fallback. VPN, TUN or router charges may apply. Keep all drives connected.')));
+  output.append(scanInfo(p.antivirus));
   const start=button('primary',tr('开始下载','Start download'),()=>{
     if(plan===p&&canStart(p)) action('/start',{ticket:p.ticket});
   });
@@ -929,7 +954,7 @@ $('planner').addEventListener('submit',async e=>{
 function setLock(){
   $('options').disabled=!!currentJob||busy||scanning||!initialized;
   $('quit').disabled=busy||scanning||!initialized||!!currentJob&&
-    !['paused','error','stopped'].includes(currentJob.state);
+    !['paused','error','stopped','blocked'].includes(currentJob.state);
   if($('start')) $('start').disabled=busy||!canStart(plan);
   for(const b of $('job-controls').querySelectorAll('button')) b.disabled=busy;
 }
@@ -951,18 +976,25 @@ function editPlan(){
 function renderJob(job){
   const {state,phase,done,total,speed,volume,file,error,url,paths}=job;
   const running=state==='running';
+  const blocked=state==='blocked';
+  pageTitle(blocked);
+  $('job').classList.toggle('blocked',blocked);
   const labels={
+    blocked:tr('安全暂停','Security pause'),
     running:tr('制作中','Building'),pausing:tr('正在暂停','Pausing'),paused:tr('已暂停','Paused'),
     error:tr('制作中断','Interrupted'),done:tr('制作完成','Library ready'),stopped:tr('工作台已停止','Workspace stopped')
   };
   const phases={
+    preflight:tr('检查杀毒软件','Checking antivirus'),
+    scan:tr('本地查毒','Scanning locally'),unpack_scan:tr('检查解压文件','Scanning extracted files'),
     check:tr('检查文件与硬盘','Checking files and drives'),download:tr('下载中','Downloading'),
     verify:tr('校验中','Verifying'),install:tr('准备文件','Preparing files'),launch:tr('正在启动工作台','Starting workspace'),
     ready:tr('工作台已启动','Workspace online')
   };
   $('job-title').textContent=labels[state]||'';
-  $('job-state').textContent=running||state==='done'?phases[phase]||'':'';
-  const pct=total>0?Math.max(0,Math.min(100,done*100/total)):0;
+  const status=running||blocked||state==='done'?phases[phase]||'':'';
+  if($('job-state').textContent!==status) $('job-state').textContent=status;
+  const pct=total>0?Math.max(0,Math.min(['done','stopped'].includes(state)?100:99.99,done*100/total)):0;
   const rounded=Math.floor(pct*100)/100;
   $('progress-total').textContent=numeric(rounded)+'%';
   $('job-fill').style.width=pct+'%';
@@ -971,21 +1003,27 @@ function renderJob(job){
   $('job-speed').textContent=running&&phase==='download'?size(speed)+'/s':'';
   const count=paths?.length||0;
   const prefix=count?tr('第 '+volume+' / '+count+' 卷','Volume '+volume+' / '+count):'';
-  $('job-file').textContent=[prefix,file].filter(Boolean).join(' · ');
+  $('job-file').textContent=[prefix,message(file)].filter(Boolean).join(' · ');
+  const checked=job.scanned||0;
+  const scanner=job.scanner||(blocked?tr('未确认可用的杀毒软件','No working scanner confirmed'):'');
+  $('av-progress').textContent=[scanner,tr('已通过查毒的下载文件 '+checked+' 个','Downloads scanned and cleared · '+checked),
+    tr('查毒无法排除所有风险。请勿手动运行未通过的文件。','Scans can miss threats. Never run uncleared files manually.')].filter(Boolean).join(' · ');
   $('job-location').hidden=!count;
   $('job-location').textContent=(paths||[]).map((path,i)=>(i+1)+' · '+path).join('\n');
   const guidance={
+    blocked:tr('请先检查杀毒软件。若使用 360 等杀毒软件，到防护历史或隔离区核对文件名和原因。360 即使运行中，也可能不提供扫描接口。勿关闭防护、盲目恢复文件或加白名单。若文件被拦截，确认是误报并妥善处理后再点「重试扫描」。','Check your antivirus first. In 360 or similar software, look up the file name and reason in protection history or quarantine. Even when running, 360 may offer no scanning interface. Keep protection on. Avoid blind restores and exclusions. If a file was blocked, choose Retry scan only after confirming and resolving a false positive.'),
     running:tr('制作期间请保持所有硬盘连接。下载器只走直连。','Keep all drives connected. Downloads use direct connections only.'),
     pausing:tr('请等待当前操作安全暂停。','Waiting for the current operation to pause safely.'),
     paused:tr('已下载的内容会保留。保持原盘连接，可从这里继续。','Your files are kept. Keep the same drives connected to resume.'),
-    error:tr('已有文件会保留。请核对网络和目标盘，再重试。','Existing files are kept. Check your connection and destinations before retrying.'),
+    error:phase==='launch'?tr('请核对系统兼容性，并查看 360 等安全软件的拦截记录。不要关闭防护。','Check compatibility and antivirus protection history, including 360. Keep protection enabled.'):tr('已有文件会保留。请核对网络和目标盘，再重试。','Existing files are kept. Check your connection and destinations before retrying.'),
     done:tr('关闭工作台网页不会停止服务。退出安装器或推出硬盘前，请先停止工作台和 AI。','Closing the workspace tab leaves services running. Stop the workspace and AI before quitting or ejecting.'),
     stopped:tr('工作台和 AI 已停止。可退出安装器，再从系统安全推出硬盘。','The workspace and AI have stopped. Quit the installer before ejecting your drives.')
   };
   $('job-message').textContent=phase==='verify'&&running&&job.file_bytes?
     tr('当前文件已校验 ','Verified in this file · ')+size(job.verified)+' / '+size(job.file_bytes):guidance[state]||'';
-  $('job-error').hidden=!error;
-  $('job-error').textContent=message(error);
+  const problem=blocked?[labels.blocked,message(error)].filter(Boolean).join(' · '):message(error);
+  $('job-error').hidden=!problem;
+  if($('job-error').textContent!==problem) $('job-error').textContent=problem;
   const link=workspaceURL(url);
   const key=[state,language,link].join('|');
   if(jobKey!==key){
@@ -993,8 +1031,8 @@ function renderJob(job){
     const output=$('job-controls');
     output.replaceChildren();
     if(running) output.append(button('secondary',tr('暂停下载','Pause download'),()=>action('/pause')));
-    if(state==='paused'||state==='error'||state==='stopped'){
-      const caption=state==='paused'?tr('继续下载','Resume download'):state==='error'?
+    if(blocked||state==='paused'||state==='error'||state==='stopped'){
+      const caption=blocked?tr('重试扫描','Retry scan'):state==='paused'?tr('继续下载','Resume download'):state==='error'?
         tr('重试','Retry'):tr('重新检查并启动','Recheck and start');
       output.append(button('primary',caption,()=>action('/resume')),
         button('secondary',tr('调整方案','Edit plan'),editPlan));
@@ -1022,7 +1060,7 @@ function showJob(job){
   $('preview').classList.toggle('active',!!active);
   $('job').hidden=!active;
   if(active) renderJob(job);
-  else jobKey='';
+  else {jobKey='';pageTitle();}
   setLock();
 }
 function cancelPoll(){
@@ -1064,6 +1102,7 @@ async function action(endpoint,body={}){
       $('closed').hidden=false;
       document.querySelector('footer').hidden=true;
       currentJob=null;
+      pageTitle();
       return;
     }
     if(endpoint==='/start') reset();

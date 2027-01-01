@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+import antivirus
 import runtime
 
 
@@ -39,6 +40,9 @@ def _tar(*entries):
 
 class RuntimeTests(unittest.TestCase):
     def setUp(self):
+        scanner = patch.object(antivirus, "detect", return_value=("Fixture", None, lambda *a: "clean"))
+        scanner.start()
+        self.addCleanup(scanner.stop)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name) / "ark"

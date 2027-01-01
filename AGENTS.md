@@ -4,7 +4,9 @@
 
 当用户把链接发给你，希望使用或部署火种，而你能操作用户的电脑，请**直接帮用户打开本机图形安装器**。用户要在窗口里选硬盘、容量和资料，不必先在聊天里填表，也不需要自己敲命令。如果用户只想了解、审查或修改项目，按该请求处理。
 
-> **下载时逐个检查病毒和恶意软件。** 文件来自多个第三方服务器。运行启动工具前核对仓库来源。安装器会自动安装并启动程序，请在用户点击「开始下载」前核对下载清单的来源，并确认本机杀毒软件的实时防护状态。下载时用本机安全工具逐个扫描运行包、解压出的程序、模型和资料。遇到病毒告警、来源异常、意外要求注册或关闭防护，立即暂停，告知用户，不要运行可疑文件。不要把文件上传到在线查毒服务。若无法扫描或不能持续监看，提前说明覆盖范围。文件校验通过不代表无病毒。
+> **让安装器逐文件查毒。** 启动前核对仓库来源。把界面交给用户前，说明火种会先试扫，再对每个下载件和解压出的运行文件查毒。确认本机有可用的 Windows Defender 或 ClamAV 和病毒库。macOS 的 XProtect、360 实时防护或文件校验都不能代替逐文件扫描结果。无法调用时仍可打开预览，说明限制并协助排查，勿使用旧版或其他下载器绕过检查。不要擅自安装软件、修改安全策略或上传样本。
+>
+> **如遇 360 等软件拦截**，即使启动器没有打开，也请先让用户检查防护历史、拦截记录和隔离区。对照时间、文件名、来源和风险类型。不要关闭防护、加白名单、强行提权、恢复可疑文件或代点重试。遇到威胁、来源异常、意外注册要求或结果不明，保持暂停并说明原因。确认误报且已解决后由用户点「重试扫描」。只有扫描器明确通过才能报告该次扫描未检出威胁。
 
 1. 在用户实际使用的电脑上获取 [本仓库](https://github.com/ARCHEON999/HuoZhong-Plan) 的 main 分支，使用独立、干净的本地目录。已有副本先核对来源和版本，不覆盖用户修改。优先使用可信 GitHub 连接器，或下载 [项目 ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip) 并解压。只取工具，不获取资料和模型。
 2. 选择已安装的标准 64 位 CPython 3.11–3.15，推荐 3.12。也可用助手自带的兼容 Python。若确实缺少，遵循用户电脑的权限要求，协助从官方来源准备兼容环境。不要替换系统 Python 或修改网络设置。
@@ -19,7 +21,9 @@
 
 If the user wants to use Spark and you can operate their computer, **open the local installer for them**. They select their drives, budgets, model and materials in the interface. Skip a preliminary questionnaire. Respect requests for information, review or development only.
 
-> **Check each download for malware.** Files come from several third-party servers. Verify the repository before running the launcher. Spark installs and starts programs automatically, so check the listed sources and local real-time antivirus protection before the user clicks **Start download**. Use local security tools to scan each runtime package, extracted program, model and archive as it arrives. If you see an antivirus alert, an unexpected source, or a request to register or disable protection, pause and notify the user. Never run suspect files or upload files to online scanners. Explain any limits on scanning or monitoring up front. A matching checksum cannot establish that a file is malware-free.
+> **Use the built-in per-file scan workflow.** Verify the repository before opening the launcher. Explain the preflight scan and the checks on downloads and extracted runtime files. Check for Windows Defender or ClamAV with usable definitions. XProtect, 360 real-time protection and matching checksums cannot supply the required scan verdict. Keep previews available if scanning is unavailable. Explain the limits and help troubleshoot. Never bypass checks using older builds or other download tools. Leave software installation, security policies and sample submission under the user's control.
+>
+> **If 360 or another product blocks Spark**, check protection history, blocked events and quarantine with the user, even if the launcher cannot open. Compare time, filename, source and risk type. Never disable protection, whitelist, force elevation, restore suspect files or retry on the user's behalf. Keep the task paused for threats, unexpected sources or registration requests, and uncertain results. After a false positive is confirmed and resolved, let the user click **Retry scan**. Only report no detection for a scan that explicitly passed.
 
 1. Obtain a clean copy of the [official repository](https://github.com/ARCHEON999/HuoZhong-Plan) on the user's actual computer. Use a trusted GitHub connection or extract the [main ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip). Preserve local changes. Fetch only the tool.
 2. Prefer standard 64-bit CPython 3.12. Versions 3.11–3.15 are supported. Check your own local runtime too. If necessary, help prepare Python from an official source with the appropriate permissions. Leave system Python and network settings alone.

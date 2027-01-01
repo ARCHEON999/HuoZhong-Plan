@@ -17,6 +17,8 @@ import tarfile
 import tempfile
 import zipfile
 
+import antivirus
+
 
 def host():
     """Select a wheel for the running Python process, including Rosetta."""
@@ -119,6 +121,7 @@ def _unpack(archive, folder, limit):
                 break
         else:
             raise ValueError("链接无法解析 / Missing or cyclic archive link")
+    return files
 
 
 def _check_path(path):
@@ -138,6 +141,7 @@ def _digest(path):
 
 
 def _snapshot(folder):
+    _check_path(folder)
     result = {}
     for child in folder.iterdir():
         _check_path(child)
@@ -151,13 +155,22 @@ def _snapshot(folder):
     return result
 
 
-def _install(root, archive, kind, server):
+def _install(root, archive, kind, server, guard):
     dst = root / kind
     _check_path(dst)
     with tempfile.TemporaryDirectory(prefix=".runtime-", dir=root) as temp:
         stage = Path(temp) / "files"
         stage.mkdir()
-        _unpack(archive, stage, 180_000_000 if kind == "vendor" else 450_000_000)
+        files = _unpack(archive, stage, 180_000_000 if kind == "vendor" else 450_000_000)
+        # Scan all unpacked files in private staging before granting execute
+        # permission or making a directory importable. Check for quarantine,
+        # changes to earlier files and new entries while the scan was running.
+        snapshot = _snapshot(stage)
+        for candidate in sorted(files.values()):
+            _check_path(candidate)
+            guard.scan(candidate, "unpack_scan")
+        if _snapshot(stage) != snapshot:
+            raise antivirus.Blocked(antivirus.INTERFERENCE)
         if kind == "engine":
             binaries = [p for p in stage.rglob(server) if p.is_file()]
             if len(binaries) != 1:
@@ -168,16 +181,21 @@ def _install(root, archive, kind, server):
                 binary.chmod(0o755)
         elif not any(f.is_file() and f.suffix in (".pyd", ".so") for f in stage.glob("libzim*")):
             raise ValueError("找不到阅读器 / Missing libzim extension")
+        expected = _snapshot(stage)
         if dst.exists():
-            if not dst.is_dir() or _snapshot(dst) != _snapshot(stage):
+            if not dst.is_dir() or _snapshot(dst) != expected:
                 raise FileExistsError(f"已有文件不同，请备份后移开 / Move existing files aside first: {dst}")
         else:
             stage.rename(dst)
+        # Recheck the exact installed files after long model and book transfers.
+        guard.runtime_checks.append(lambda: _snapshot(dst) == expected)
 
 
-def prepare(root: Path, fetch, need_model: bool):
+def prepare(root: Path, fetch, need_model: bool, *, guard=None):
     """fetch(item, directory) returns the local path to a verified archive."""
     key = host()
+    if guard is None:
+        guard = antivirus.preflight()
     catalog = json.loads(Path(__file__).with_name("runtimes.json").read_text(encoding="utf-8"))
     root = Path(root).absolute()
     _check_path(root)
@@ -198,5 +216,6 @@ def prepare(root: Path, fetch, need_model: bool):
         if (result.absolute() != archive or archive.stat().st_size != item["bytes"]
                 or _digest(archive) != item["sha256"]):
             raise ValueError(f"安装包校验失败 / Invalid package: {archive.name}")
-        _install(root, archive, kind, server)
+        guard.confirm(archive)
+        _install(root, archive, kind, server, guard)
     return root / "engine" / server if need_model else None

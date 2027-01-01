@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+import antivirus
 import direct
 
 
@@ -35,7 +36,9 @@ class DirectTests(unittest.TestCase):
                      "url": "https://library.invalid/sample.zim",
                      "sha256": hashlib.sha256(self.body).hexdigest()}
         # Unexpected DNS or socket use must fail even on machines with internet.
-        for guard in (patch.object(socket, "getaddrinfo", side_effect=AssertionError("unexpected DNS")),
+        self.verdict = MagicMock(return_value="clean")
+        for guard in (patch.object(antivirus, "detect", return_value=("Fixture", None, self.verdict)),
+                      patch.object(socket, "getaddrinfo", side_effect=AssertionError("unexpected DNS")),
                       patch.object(socket, "socket", side_effect=AssertionError("unexpected network")),
                       patch.dict(os.environ, PROXIES), redirect_stdout(io.StringIO())):
             guard.__enter__()

@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 import zipfile
 
+import antivirus
 import deployment
 import destinations
 import direct
@@ -31,6 +32,8 @@ class DeploymentTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         use = stack.enter_context
+        self.verdict = Mock(return_value="clean")
+        self.detect = use(patch.object(antivirus, "detect", return_value=("Fixture", None, self.verdict)))
         base = Path(use(tempfile.TemporaryDirectory())).resolve()
         self.a, self.b = base / "drive A", base / "drive B"
         self.devices = {self.a: "device-A", self.b: "device-B"}
@@ -67,7 +70,7 @@ class DeploymentTests(unittest.TestCase):
 
         original_fetch = direct.fetch
 
-        def fetch(item, directory, progress=None):
+        def fetch(item, directory, progress=None, *, guard=None):
             def report(phase, count, total):
                 self.events.append((item["id"], phase, count, total))
                 progress(phase, count, total)
@@ -76,7 +79,7 @@ class DeploymentTests(unittest.TestCase):
                     if not self.release.wait(5):
                         raise RuntimeError("Timed out waiting for test")
                     progress(phase, count, total)  # Deliver pause before writing another chunk.
-            return original_fetch(item, directory, progress=report)
+            return original_fetch(item, directory, progress=report, guard=guard)
 
         use(redirect_stdout(io.StringIO()))
         use(patch.object(planner, "HERE", base))
@@ -278,6 +281,102 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((self.a / "data/water.zim").read_bytes(), b"water article")
         self.assertEqual((self.b / "data/lever.zim").read_bytes(), b"lever text")
         self.assertFalse((self.b / "vendor").exists())
+
+    def test_missing_or_unusable_scanner_pauses_before_disk_or_network(self):
+        self.detect.side_effect = antivirus.Blocked("Unavailable")
+        self.assertEqual(self.preview()["antivirus"]["error"], "Unavailable")
+        self.start()
+        self.assertEqual(self.wait_for("blocked")["phase"], "preflight")
+        self.detect.side_effect = None
+        self.verdict.return_value = "error"
+        self.app.resume({})
+        self.assertEqual(self.wait_for("blocked")["done"], 0)
+        self.assertFalse(self.a.exists())
+        self.assertFalse(self.calls)
+        self.launch.assert_not_called()
+        self.verdict.return_value = "clean"
+        self.app.resume({})
+        self.assertEqual(self.wait_for("done")["scanned"], 2)
+
+    def test_first_alert_blocks_install_before_unpacking_and_retry_rescans(self):
+        self.verdict.side_effect = lambda _, path: "threat" if path.name == "reader.whl.part" else "clean"
+        with patch.object(runtime, "_unpack") as unpack:
+            self.start()
+            state = self.wait_for("blocked")
+            unpack.assert_not_called()
+        self.assertEqual(state["scanner"], "Fixture")
+        self.assertIn("threat", state["error"])
+        self.assertEqual(state["file"], "reader.whl")
+        self.assertEqual(state["scanned"], 0)
+        self.assertEqual(self.calls, [("reader", 0)])
+        self.assertFalse((self.a / "packages/reader.whl").exists())
+        self.assertTrue((self.a / "packages/reader.whl.part").is_file())
+        self.launch.assert_not_called()
+        with self.assertRaises(antivirus.Blocked):
+            spark.serve(Mock(), self.a, spark.identify(self.a)[0])
+        self.verdict.side_effect = None
+        self.verdict.reset_mock()
+        self.app.resume({})
+        self.wait_for("done")
+        self.assertEqual([c.args[1].name for c in self.verdict.call_args_list],
+                         ["catalog.json", "reader.whl.part", "libzim.abi3.so", "water.zim.part"])
+        self.assertEqual(self.calls, [("reader", 0), ("water", 0)])
+        spark.check_ready(self.a)
+
+    def test_extracted_threat_never_installed(self):
+        self.verdict.side_effect = lambda _, path: "threat" if path.name.endswith(".so") else "clean"
+        self.start()
+        view = self.wait_for("blocked")
+        self.assertEqual(view["phase"], "unpack_scan")
+        self.assertEqual(view["file"], "libzim.abi3.so")
+        self.assertFalse((self.a / "vendor").exists())
+        self.assertFalse(list(self.a.glob(".runtime-*")))
+        self.assertEqual(self.calls, [("reader", 0)])
+        self.launch.assert_not_called()
+
+    def test_download_order_and_cached_file_alert(self):
+        def check(_, path):
+            if path.name == "water.zim.part":
+                self.assertNotIn(("lever", 0), self.calls)
+                return "threat"
+            return "clean"
+        self.verdict.side_effect = check
+        self.start(ids=["water", "lever"], targets=self.ids, volumes=[{"gb": 2}, {"gb": 1}])
+        self.assertEqual(self.wait_for("blocked")["scanned"], 1)
+        self.assertEqual(self.calls, [("reader", 0), ("water", 0)])
+        self.launch.assert_not_called()
+        self.verdict.side_effect = lambda _, path: "threat" if path.name == "reader.whl" else "clean"
+        self.app.resume({})
+        self.assertEqual(self.wait_for("blocked")["file"], "reader.whl")
+        self.assertEqual(len(self.calls), 2)
+        self.launch.assert_not_called()
+
+    def test_quarantine_or_denied_access_does_not_trigger_network_retry(self):
+        def quarantine(_, path):
+            if path.name == "water.zim.part":
+                path.unlink()
+            return "clean"
+        self.verdict.side_effect = quarantine
+        self.start()
+        self.assertIn("quarantine", self.wait_for("blocked")["error"])
+        self.assertEqual(self.calls, [("reader", 0), ("water", 0)])
+        self.launch.assert_not_called()
+        with patch.object(direct, "transfer", side_effect=PermissionError("blocked by protection")):
+            self.app.resume({})
+            self.wait_for("blocked")
+            self.assertEqual(self.calls[-1], ("water", 0))
+            self.assertEqual(len(self.calls), 3)
+            self.launch.assert_not_called()
+
+    def test_late_removal_of_a_library_blocks_launch(self):
+        def altered(_, path):
+            if path.name == "water.zim.part":
+                (self.a / "vendor/libzim.abi3.so").unlink()
+            return "clean"
+        self.verdict.side_effect = altered
+        self.start()
+        self.wait_for("blocked")
+        self.launch.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -27,3 +27,5 @@ engine/
 vendor/
 packages/
 .runtime-*/
+.spark-*-pending
+.spark-av-*/

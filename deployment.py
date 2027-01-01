@@ -10,6 +10,7 @@ import threading
 import time
 import webbrowser
 
+import antivirus
 import destinations
 import direct
 import planner
@@ -97,7 +98,7 @@ class Installer:
         self.cancel = threading.Event()
         self.closed = False
         self.view = dict(state="idle", phase="check", done=0, total=0, speed=0, volume=1,
-                         file="", error="", url="", paths=[])
+                         file="", error="", url="", paths=[], scanner="", scanned=0)
         self.actions = {
             "/setup": self.setup, "/pick": self.pick, "/plan": self.preview, "/start": self.start,
             "/status": self.status, "/pause": self.pause, "/resume": self.resume,
@@ -124,7 +125,7 @@ class Installer:
         except RuntimeError as exc:
             warning = str(exc)
         platform = {"darwin": "mac", "win32": "windows"}.get(sys.platform, "linux")
-        result = dict(platform=platform, ram=destinations.memory_gb(), targets=[], warning=warning,
+        result = dict(platform=platform, ram=destinations.memory_gb(), targets=[], warning=warning, antivirus=antivirus.info(),
                       catalog=json.loads(planner.load(HERE / "catalog.json")))
         with self.mutex:
             roots = list(dict.fromkeys([*destinations.scan(), *sorted(self.chosen)]))
@@ -158,7 +159,7 @@ class Installer:
         with self.mutex:
             self.ticket = self.preview_job = None
             p = planner.plan(data)
-            result = dict(p, runtime_bytes=0, ticket="", paths=[], blocked="")
+            result = dict(p, runtime_bytes=0, ticket="", paths=[], blocked="", antivirus=antivirus.info())
             try:
                 packages = packages_for(p)
                 result["runtime_bytes"] = sum(a["bytes"] for a in packages)
@@ -196,7 +197,7 @@ class Installer:
 
     def resume(self, data):
         with self.mutex:
-            if not self.job or self.view["state"] not in ("paused", "error", "stopped"):
+            if not self.job or self.view["state"] not in ("paused", "blocked", "error", "stopped"):
                 raise ValueError(EXPIRED)
             return self._begin(self.job)
 
@@ -207,8 +208,8 @@ class Installer:
         self.job = job
         self.cancel.clear()
         size = sum(v["used"] for v in job.plan["volumes"]) + sum(a["bytes"] for a in job.packages)
-        self.view.update(state="running", phase="check", file="", volume=1, done=0, total=size,
-                         speed=0, error="", url="", paths=[str(t.root) for t in job.targets])
+        self.view.update(state="running", phase="preflight", file="", volume=1, done=0, total=size,
+                         scanner="", scanned=0, speed=0, error="", url="", paths=[str(t.root) for t in job.targets])
         self.worker = threading.Thread(target=self._run, args=(job,), name="spark-build", daemon=True)
         self.worker.start()
         return dict(self.view)
@@ -240,18 +241,32 @@ class Installer:
                     pass
         except Exception as exc:
             self._close_reader()
-            if self.cancel.is_set():
+            phase = self.status()["phase"]
+            if (isinstance(exc, (antivirus.Blocked, PermissionError, FileNotFoundError))
+                    or (phase in ("scan", "unpack_scan", "preflight", "verify") and not isinstance(exc, Paused))):
+                msg = str(exc) if isinstance(exc, antivirus.Blocked) else antivirus.INTERFERENCE
+                if phase == "verify" and isinstance(exc, ValueError):
+                    msg = "文件校验未通过，请核对来源。 / Integrity check failed. Verify the source."
+                self.update(state="blocked", error=msg, speed=0, url="")
+            elif self.cancel.is_set():
                 self.update(state="paused", speed=0, url="")
             else:
                 self.update(state="error", error=str(exc)[:500] or type(exc).__name__, speed=0, url="")
 
     def _install(self, job):
         completed = 0
+        def announce(phase, file, name):
+            self.update(phase=phase, file=file, scanner=name, speed=0)
+
+        guard = antivirus.preflight(announce, self.checkpoint)
         for n, target in enumerate(job.targets, 1):
             self.checkpoint()
             target.check()
             self.update(volume=n, phase="check", file="", speed=0)
             spark.stage(target.root, job.plan, n)
+            spark.begin_scan(target.root, job.plan, n)
+            if n == 1:
+                spark.begin_scan(target.root, job.plan, n, 1)
 
         def receive(item, directory):
             nonlocal completed
@@ -279,9 +294,10 @@ class Installer:
                     self.update(phase=phase, done=completed + (count if phase == "download" else total),
                                 verified=count if phase == "verify" else 0, file_bytes=total, speed=speed)
 
-            path = direct.fetch(item, directory, progress=report)
+            path = direct.fetch(item, directory, progress=report, guard=guard)
+            guard.confirm(path)
             completed += item["bytes"]
-            self.update(done=completed, phase="install", speed=0)
+            self.update(done=completed, phase="install", speed=0, scanned=len(guard.records))
             self.checkpoint()
             target.check()
             return path
@@ -289,13 +305,18 @@ class Installer:
         # Install the pinned runtime first to catch OS or connection issues early.
         target = job.targets[0]
         self.update(volume=1, phase="install")
-        runtime.prepare(target.root, receive, job.plan["model"] != "none")
+        runtime.prepare(target.root, receive, job.plan["model"] != "none", guard=guard)
         for n, target in enumerate(job.targets, 1):
             self.update(volume=n, speed=0)
             for item in job.plan["volumes"][n-1]["items"]:
                 receive(item, target.root / "data")
         for target in job.targets:
             target.check()
+        self.checkpoint()
+        guard.recheck()
+        for n in range(len(job.targets), 0, -1):
+            spark.finish_scan(job.targets[n-1].root, job.plan, n)
+        spark.finish_scan(job.targets[0].root, job.plan, 1, 1)
 
     def _launch(self, job):
         # The child imports verified native extensions in its own interpreter.
@@ -310,6 +331,8 @@ class Installer:
         if not reply:
             raise RuntimeError("工作台启动失败，请检查卷和执行权限 / Failed to launch. Check drive permissions.")
         message = json.loads(reply)
+        if message.get("blocked"):
+            raise antivirus.Blocked(antivirus.INTERFERENCE)
         if "error" in message:
             raise RuntimeError(message["error"])
         return f"http://127.0.0.1:{int(message['port'])}/"
@@ -358,6 +381,7 @@ def reader():
         roots = {i: Path(root) for i, root in enumerate(info["roots"], 1)}
         root = roots[1]
         for i, path in roots.items():
+            spark.check_ready(path)
             if spark.identify(path) != (p, i):
                 raise ValueError(EXPIRED)
         runtime._check_path(root / "vendor")
@@ -376,7 +400,8 @@ def reader():
         while sys.stdin.readline():
             pass
     except Exception as exc:
-        print(json.dumps({"error": str(exc)[:500]}), flush=True)
+        print(json.dumps({"error": str(exc)[:500],
+                          "blocked": isinstance(exc, (PermissionError, FileNotFoundError, antivirus.Blocked))}), flush=True)
     finally:
         if server:
             server.shutdown()

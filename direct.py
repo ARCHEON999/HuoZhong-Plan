@@ -15,6 +15,7 @@ import sys
 import time
 from urllib.parse import urljoin, urlsplit
 
+import antivirus
 from runtime import _check_path, _member
 
 MIRRORS = ("https://mirrors.dotsrc.org/kiwix", "https://ftp.fau.de/kiwix")
@@ -222,7 +223,10 @@ def transfer(res, part, offset, total, progress=None):
             _unchanged(part, before, os.fstat(f.fileno()))
         try:
             while done < total:
-                block = read(min(CHUNK, total - done))
+                try:
+                    block = read(min(CHUNK, total - done))
+                except (OSError, http.client.HTTPException) as e:
+                    raise TransferIssue("连接中断 / Connection interrupted") from e
                 if not block or len(block) > total - done:
                     raise TransferIssue("连接中断或数据异常 / Unexpected stream length")
                 info = os.fstat(f.fileno())
@@ -246,8 +250,10 @@ def transfer(res, part, offset, total, progress=None):
                 raise RuntimeError("写盘同步失败 / Disk sync failed") from e
 
 
-def fetch(item, directory, progress=None):
+def fetch(item, directory, progress=None, *, guard=None):
     """Download and verify. A progress callback may raise RuntimeError to stop."""
+    if guard is None:
+        guard = antivirus.preflight()
     directory = Path(directory)
     root = _directory(directory)
     name, total = item["file"], item["bytes"]
@@ -259,10 +265,13 @@ def fetch(item, directory, progress=None):
     partial = _regular(part)
     if complete:
         verify(item, final, progress)
+        guard.scan(final)
+        _unchanged(final, complete, _regular(final))
         return final
     if partial and partial.st_size > total:
         raise ValueError("断点文件过大，已保留 / Oversized partial retained")
     print(name, flush=True)
+    received = False
     for url in urls(item):
         _directory(directory, root)
         partial = _regular(part)
@@ -281,21 +290,36 @@ def fetch(item, directory, progress=None):
                 current = _regular(part)
                 if partial or current:
                     _unchanged(part, partial, current)
-                transfer(res, part, offset, total, progress)
+                try:
+                    transfer(res, part, offset, total, progress)
+                    received = True
+                except TransferIssue:
+                    raise
+                except OSError as exc:
+                    # A local deny/quarantine is not a reason to fetch a second copy.
+                    raise antivirus.Blocked(antivirus.INTERFERENCE) from exc
             break
+        except (PermissionError, FileNotFoundError) as exc:
+            raise antivirus.Blocked(antivirus.INTERFERENCE) from exc
         except (OSError, http.client.HTTPException) as e:
             # Raw network exceptions can contain signed redirect URLs.
             reason = str(e) if isinstance(e, TransferIssue) else type(e).__name__
             print(f"{urlsplit(url).hostname}: {reason}")
+            if partial and not _regular(part):
+                raise antivirus.Blocked(antivirus.INTERFERENCE)
     _directory(directory, root)
     partial = _regular(part)
+    if received and not partial:
+        raise antivirus.Blocked(antivirus.INTERFERENCE)
     if not partial or partial.st_size != total:
         raise RuntimeError(f"直连中断，保留进度，未切代理 / Direct only, resume later: {name}")
     verify(item, part, progress)
+    guard.scan(part, label=name)
     _directory(directory, root)
     _unchanged(part, partial, _regular(part))
     if _regular(final):
         raise FileExistsError(final)
     # Rename in the same directory. External exFAT volumes lack hard links.
     part.rename(final)
+    guard.promoted(part, final)
     return final
