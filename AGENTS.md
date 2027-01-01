@@ -4,6 +4,8 @@
 
 当用户把链接发给你，希望使用或部署火种，而你能操作用户的电脑，请**直接帮用户打开本机图形安装器**。用户要在窗口里选硬盘、容量和资料，不必先在聊天里填表，也不需要自己敲命令。如果用户只想了解、审查或修改项目，按该请求处理。
 
+> **下载时逐个检查病毒和恶意软件。** 文件来自多个第三方服务器。运行启动工具前核对仓库来源。安装器会自动安装并启动程序，请在用户点击「开始下载」前核对下载清单的来源，并确认本机杀毒软件的实时防护状态。下载时用本机安全工具逐个扫描运行包、解压出的程序、模型和资料。遇到病毒告警、来源异常、意外要求注册或关闭防护，立即暂停，告知用户，不要运行可疑文件。不要把文件上传到在线查毒服务。若无法扫描或不能持续监看，提前说明覆盖范围。文件校验通过不代表无病毒。
+
 1. 在用户实际使用的电脑上获取 [本仓库](https://github.com/ARCHEON999/HuoZhong-Plan) 的 main 分支，使用独立、干净的本地目录。已有副本先核对来源和版本，不覆盖用户修改。优先使用可信 GitHub 连接器，或下载 [项目 ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip) 并解压。只取工具，不获取资料和模型。
 2. 选择已安装的标准 64 位 CPython 3.11–3.15，推荐 3.12。也可用助手自带的兼容 Python。若确实缺少，遵循用户电脑的权限要求，协助从官方来源准备兼容环境。不要替换系统 Python 或修改网络设置。
 3. **以下命令由助手在仓库目录执行**。macOS 或 Linux 使用 `python3 -B launch.py --background`，Windows 使用 `py -3 -B launch.py --background`，也可直接用兼容解释器的完整路径。打开的是未制作的仓库副本。启动器只在 127.0.0.1 监听，自动选择端口、打开默认浏览器并打印本次地址。首次打开不会写入目标盘或下载内容。
@@ -16,6 +18,8 @@
 ## When a user shares the repository link
 
 If the user wants to use Spark and you can operate their computer, **open the local installer for them**. They select their drives, budgets, model and materials in the interface. Skip a preliminary questionnaire. Respect requests for information, review or development only.
+
+> **Check each download for malware.** Files come from several third-party servers. Verify the repository before running the launcher. Spark installs and starts programs automatically, so check the listed sources and local real-time antivirus protection before the user clicks **Start download**. Use local security tools to scan each runtime package, extracted program, model and archive as it arrives. If you see an antivirus alert, an unexpected source, or a request to register or disable protection, pause and notify the user. Never run suspect files or upload files to online scanners. Explain any limits on scanning or monitoring up front. A matching checksum cannot establish that a file is malware-free.
 
 1. Obtain a clean copy of the [official repository](https://github.com/ARCHEON999/HuoZhong-Plan) on the user's actual computer. Use a trusted GitHub connection or extract the [main ZIP](https://github.com/ARCHEON999/HuoZhong-Plan/archive/refs/heads/main.zip). Preserve local changes. Fetch only the tool.
 2. Prefer standard 64-bit CPython 3.12. Versions 3.11–3.15 are supported. Check your own local runtime too. If necessary, help prepare Python from an official source with the appropriate permissions. Leave system Python and network settings alone.

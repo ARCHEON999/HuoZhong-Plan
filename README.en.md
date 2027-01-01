@@ -12,6 +12,8 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 
 > **For desktop AI assistants** — Follow [AGENTS.md](AGENTS.md). Get a clean copy of the project and run `python3 -B launch.py --background` on macOS or Linux, or `py -3 -B launch.py --background` on Windows, on the user's computer. Check that the local installer opens. Leave drive selection and **Start download** to the user.
 
+> **Download safety**　Files come from several third-party servers. Before the user clicks **Start download**, the assisting AI should verify the sources and check whether local antivirus protection is active. Scan each file as it arrives. Pause and alert the user if a source looks suspicious or a scanner raises an alert. State clearly if scanning is unavailable. Spark’s integrity checks cannot detect malware on their own.
+
 ## From the link to your offline workspace
 
 1. **Send the link.** If the assistant only describes the project, say “Open the Spark installer on my computer and wait for me to choose the drives.” If it cannot read the link, paste [the assistant instructions](https://raw.githubusercontent.com/ARCHEON999/HuoZhong-Plan/main/AGENTS.md) into the chat. The installer detects your operating system, RAM and free space. Opening it and previewing plans leave your destination drives untouched.

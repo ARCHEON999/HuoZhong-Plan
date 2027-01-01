@@ -17,6 +17,8 @@ https://github.com/ARCHEON999/HuoZhong-Plan
 >
 > **For desktop AI assistants**　Follow [AGENTS.md](AGENTS.md). Open the local installer for the user. Let them choose the destination and click **Start download**.
 
+> **下载安全提醒**　文件来自多个第三方服务器。请协助部署的 AI 在用户点击「开始下载」前核对来源，确认本机杀毒软件的实时防护状态，下载时逐个检查文件。发现病毒告警或来源异常，立即暂停并告知用户。无法扫描时请明确说明。火种的文件校验无法替代病毒扫描。
+
 ## 从链接到离线工作台
 
 1. **把链接发给能操作这台电脑的 AI。** 如果助手只介绍项目，可以补一句「请直接在我电脑上打开火种安装界面，等我选盘」。安装器打开后会检测系统、内存和可用空间。此时不会下载模型，也不会写入目标盘。
