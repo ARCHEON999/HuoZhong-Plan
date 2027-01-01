@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>火种计划 · Project Spark</title>
+<style>
+:root{
+  --bg:#f4f3eb;--card:#fffef9;--ink:#1c332d;--muted:#576861;--line:#dedfd4;
+  --green:#145344;--deep:#103f35;--foam:#e4f1e9;--orange:#ec6b35;--radius:20px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--bg);font-size:15px;-webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,ul{margin:0}
+body{line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+button,select,label.choice{cursor:pointer}
+button{background:none;border:0;font-weight:600;padding:0}
+button:disabled{opacity:.65;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e79550;outline-offset:3px}
+button:hover{filter:brightness(.93)}
+button,select,.choice,.chip{transition:background .15s,border-color .15s}
+svg{display:block;flex-shrink:0}
+.wrap{width:min(1152px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid #dcded4}
+header .wrap,.row,.left,.actions,.heading{display:flex;align-items:center;gap:12px}
+header .wrap,.row,.heading{justify-content:space-between}
+header .wrap{height:78px}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.03em}
+.tag{font-weight:500;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.tag:before{content:"";width:7px;height:7px;background:#42876a;border-radius:50%}
+.switch{display:flex;padding:3px;gap:2px;border:1px solid #d5d9cd;border-radius:40px;background:#eaece2}
+.switch button{font-size:13px;border-radius:32px;color:var(--muted);padding:6px 15px}
+.switch button[aria-pressed=true]{color:white;background:var(--deep)}
+main{padding:45px 0 34px}
+h1{font-size:clamp(30px,3.25vw,44px);line-height:1.2;letter-spacing:-.045em;font-weight:720}
+.intro{color:var(--muted);font-size:16px;margin:12px 0 30px;max-width:850px}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(350px,1fr);gap:24px;align-items:start}
+#options,#preview,#report{display:grid;min-width:0;gap:18px}
+.card,.action-box{padding:25px 26px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+h2{font-size:20px;line-height:1.4;letter-spacing:-.02em}
+h3{font-size:16px}
+.number{display:inline-flex;align-items:center;justify-content:center;background:var(--foam);color:var(--green);padding:3px 8px;font-size:13px;letter-spacing:.03em;border-radius:7px;font-variant-numeric:tabular-nums;font-weight:650}
+.heading{margin-bottom:18px;flex-wrap:wrap}
+small,.small,.sub{color:var(--muted);font-size:13px}
+.sub{line-height:1.65}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.mode{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;font-size:14px;line-height:1.35;background:#faf9f4;min-height:92px;border:1px solid var(--line);border-radius:13px;padding:12px 5px;position:relative}
+.mode:hover,.choice:hover{border-color:var(--green)}
+.mode[aria-pressed=true]{background:var(--foam);border-color:#266957;box-shadow:inset 0 0 0 .5px #266957;color:var(--green)}
+.mode[aria-pressed=true]:after{content:"";position:absolute;right:10px;top:10px;width:7px;height:7px;border-radius:50%;background:var(--green)}
+#mode-note{margin:11px 0 18px}
+label:not(.choice){display:grid;gap:7px;color:var(--muted);font-size:13px;font-weight:550;min-width:0}
+input:not([type=checkbox]),select{width:100%;min-width:0;height:44px;background:white;color:var(--ink);border:1px solid #cdd3c9;border-radius:9px;font-size:15px;font-weight:450;padding:0 12px}
+input:focus,select:focus{border-color:var(--green)}
+.vol-line{display:grid;grid-template-columns:26px minmax(0,1.45fr) minmax(0,1fr) 32px;align-items:center;gap:9px;margin-top:9px}
+.vol-line.one{grid-template-columns:26px minmax(0,1.45fr) minmax(0,1fr)}
+.vol-head{margin-top:19px;font-weight:550}
+.idx{font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.del{color:#7f8176;font-size:20px;font-weight:400;width:32px;height:38px;border-radius:7px}
+.del:hover{background:#fbeae0;color:#99421c}
+.text-btn{color:var(--green);font-size:13px;padding:4px 2px;border-bottom:1px solid transparent}
+.text-btn:hover{border-bottom-color:currentColor}
+#add{margin-top:10px}
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.chip{border-radius:7px;background:#eeefe7;font-size:12px;font-weight:550;padding:5px 10px}
+.chip:hover{background:var(--foam);color:var(--green)}
+.inputs,.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 15px}
+.inputs+.sub,.groups+.sub{margin-top:14px}
+.groups{gap:9px}
+.choice{display:flex;align-items:center;gap:10px;padding:12px 13px;font-size:14px;line-height:1.4;border:1px solid var(--line);border-radius:10px}
+.choice:has(:checked){background:#f0f6ed;border-color:#d7e6d9}
+input[type=checkbox]{margin:0;width:17px;height:17px;flex-shrink:0;accent-color:var(--green)}
+.summary{background:var(--deep);border-radius:var(--radius);color:#fffef5;position:relative;overflow:hidden}
+.sun{width:100%;height:auto;display:block;margin-top:-17px}
+.stats{padding:25px 27px 0;position:relative;z-index:1}
+.stats p{font-size:14px;color:#c8ddd2}
+.stats strong{display:block;font-variant-numeric:tabular-nums;font-size:clamp(32px,3.6vw,48px);line-height:1.15;letter-spacing:-.04em;margin:8px 0 10px;overflow-wrap:anywhere}
+#quick{font-size:14px;color:#e3ece1}
+#preview{position:sticky;top:18px}
+#preview.ready{position:static}
+.action-box{border:0;background:#e5e9dd}
+.primary,.secondary{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:650;border-radius:12px;padding:13px 16px;line-height:1.5;font-size:16px;width:100%;background:var(--green);color:white;min-height:50px}
+.primary:hover{background:var(--deep)}
+.action-box .sub{margin-top:12px}
+.secondary{background:#fcfbf6;color:var(--green);border:1px solid var(--green);font-size:14px}
+.alert{color:#8a361a;background:#fff1e5;border:1px solid #f5cdb7;border-radius:12px;font-size:14px;padding:14px 16px;overflow-wrap:anywhere}
+#report:focus{outline:none}
+#report .card{padding:21px 22px;min-width:0}
+#report h3,.file{overflow-wrap:anywhere}
+.model{margin-top:8px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.meter{display:flex;background:#e5e7de;height:9px;border-radius:8px;overflow:hidden;margin:13px 0 8px}
+.fill{background:#378069}
+.margin{background:repeating-linear-gradient(-45deg,#b5bcb0,#b5bcb0 2px,#d8dcd1 2px,#d8dcd1 4px);margin-left:auto}
+.volume{border-top:1px solid var(--line);padding-top:18px;margin-top:19px}
+.volume .row{align-items:baseline}
+.size{color:var(--muted);font-size:13px;flex:none;font-variant-numeric:tabular-nums}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--green)}
+.items{list-style:none;padding:0;margin-top:8px;max-height:265px;overflow:auto;overscroll-behavior:contain}
+.items li{display:flex;justify-content:space-between;align-items:baseline;gap:13px;padding:7px 3px;border-bottom:1px solid var(--line)}
+.items small{display:block;font-size:11px}
+#report .primary{margin:17px 0 10px}
+#report select{margin-top:6px}
+#report label{margin:14px 0 8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#163a32;color:#f6f7ed;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;padding:14px;border-radius:10px;margin:12px 0}
+#report .sub{margin-top:10px}
+footer{border-top:1px solid var(--line);padding:22px 0 32px;font-size:13px;color:var(--muted);line-height:1.8}
+footer .wrap{display:flex;gap:10px;align-items:flex-start}
+footer svg{margin-top:3px}
+@media(max-width:900px){
+.layout{grid-template-columns:minmax(0,1.2fr) minmax(305px,1fr);gap:16px}
+.wrap{width:calc(100% - 36px)}
+.card,.action-box,#report .card{padding:20px}
+.stats{padding:20px 21px 0}
+.choice{padding:10px 8px}
+}
+@media(max-width:760px){
+.layout{grid-template-columns:minmax(0,1fr)}
+header .wrap{height:65px}
+.brand{font-size:18px}
+.tag{display:none}
+.switch button{padding:5px 12px}
+main{padding:30px 0}
+.intro{margin-bottom:22px;font-size:15px}
+#preview{position:static}
+.summary{display:grid;grid-template-columns:minmax(0,1fr) 36%;align-items:end}
+.stats{padding:18px 0 18px 20px}
+.sun{margin:0;width:140%;justify-self:end;max-width:100%}
+h2{font-size:18px}
+#options,#preview,#report{gap:14px}
+#quick{font-size:12px}
+}
+@media(max-width:440px){
+.wrap{width:calc(100% - 24px)}
+.card,.action-box,#report .card{padding:17px}
+.vol-line,.vol-line.one{gap:6px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 27px}
+.vol-line.one{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.vol-line .idx{display:none}
+.choice,.mode{font-size:13px}
+.inputs,.groups{gap:10px}
+input:not([type=checkbox]),select{font-size:16px;padding:0 7px}
+.brand{gap:7px}
+.chip{padding:5px 7px}
+.summary{grid-template-columns:minmax(0,1fr) 27%}
+}
+@media(max-height:580px){#preview{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand left">
+      <svg width="32" height="38" viewBox="0 0 32 38" aria-hidden="true">
+        <path fill="#ec6b35" d="M14 0c1 8-10 11-5 20-3-1-5-4-5-8C-4 23 1 37 16 37c13 0 19-13 12-23-1 4-2 5-4 6C27 12 20 4 14 0Z"/>
+        <path fill="#ffcb7a" d="M17 15c1 7-9 9-7 16 1 4 4 6 7 6 5 0 8-6 5-11 0 2-1 3-2 4 2-7-1-11-3-15Z"/>
+      </svg>
+      <span data-en="Project Spark">火种计划</span>
+    </div>
+    <div class="left">
+      <span class="tag" data-en="Local planner">本机规划</span>
+      <div class="switch" role="group" aria-label="界面语言 · Interface language">
+        <button id="zh" lang="zh-CN" aria-pressed="true">中文</button>
+        <button id="en" lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <h1 data-en="Plan your offline library">规划你的离线知识库</h1>
+  <p class="intro" data-en="Decide how much space to set aside. Preview a local AI model and a collection of references for each drive, from basic skills to industrial technology.">先留出一块空间，看看能放下哪个本地 AI 模型、哪些从基础常识到工业技术的资料，以及它们各自放在哪块盘。</p>
+  <form id="planner" class="layout" autocomplete="off">
+    <div id="options">
+      <section class="card">
+        <div class="heading"><div class="left"><span class="number">01</span><h2 data-en="Storage">存储空间</h2></div><small data-en="1 GB = 1,000,000,000 bytes">1 GB = 10 亿字节</small></div>
+        <div class="modes" role="group" aria-label="存储方式 · Storage layout">
+          <button class="mode" type="button" data-mode="single" aria-pressed="true">
+            <svg width="29" height="29" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="2.5" width="18" height="23" rx="4"/><path d="M5 18.5h18M9 22h5M18 22h2"/></svg>
+            <span data-en="One drive">单块硬盘</span>
+          </button>
+          <button class="mode" type="button" data-mode="multi" aria-pressed="false">
+            <svg width="29" height="29" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="7.5" width="16" height="18" rx="3"/><path d="M8 5.5c0-2 1-3 3-3h11c2 0 3 1 3 3v12c0 2-1 3-3 3h-1M3 18.5h15M6 22h4M13 22h2"/></svg>
+            <span data-en="Multiple drives">多盘分卷</span>
+          </button>
+          <button class="mode" type="button" data-mode="local" aria-pressed="false">
+            <svg width="29" height="29" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="3.5" width="23" height="17" rx="3"/><path d="M14 20.5v4M8 25h12M3 16h22"/></svg>
+            <span data-en="Local folder">电脑留空间</span>
+          </button>
+        </div>
+        <p class="sub" id="mode-note"></p>
+        <label><span data-en="Plan name">计划名称</span><input id="name" required maxlength="64" value="我的火种"></label>
+        <div class="vol-line vol-head small one" id="vol-head"><span class="idx">#</span><span data-en="Drive label">盘符或备注</span><span data-en="Available GB">可分配 GB</span></div>
+        <div id="volumes"></div>
+        <div class="row"><button type="button" class="text-btn" id="add" hidden data-en="+ Add a drive">＋ 添加一块盘</button></div>
+        <div class="presets" id="presets"></div>
+      </section>
+      <section class="card">
+        <div class="heading"><div class="left"><span class="number">02</span><h2 data-en="Computer &amp; AI">目标电脑与 AI</h2></div></div>
+        <div class="inputs">
+          <label><span data-en="Operating system">操作系统</span><select id="platform"><option value="mac">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
+          <label><span data-en="Memory (GB)">内存大小 (GB)</span><input type="number" id="ram" min="1" max="4096" required value="16"></label>
+          <label><span data-en="Local AI model">本地 AI 模型</span><select id="model">
+            <option value="auto" data-en="Recommend for me">自动推荐</option><option value="none" data-en="Library only">只要资料</option>
+            <option value="0.6b">0.6B</option><option value="1.7b">1.7B</option><option value="4b">4B</option><option value="8b">8B</option><option value="14b">14B</option><option value="30b-a3b">30B-A3B</option><option value="32b">32B</option>
+          </select></label>
+          <label><span data-en="Preferred sources">资料语言偏好</span><select id="prefer"><option value="zh" data-en="Chinese first">中文优先</option><option value="en" data-en="English first">英文优先</option></select></label>
+        </div>
+        <p class="sub" data-en="Enter the memory of the computer that will run the AI. Actual performance depends on the hardware and available memory.">请填将来运行 AI 的电脑内存。模型能否流畅运行还取决于硬件和实际空闲内存。</p>
+      </section>
+      <section class="card">
+        <div class="heading"><div class="left"><span class="number">03</span><h2 data-en="Knowledge areas">知识方向</h2></div>
+          <div class="actions"><button type="button" id="core" class="text-btn" data-en="Essentials">仅选基础</button><button type="button" id="all" class="text-btn" data-en="Select all">全选</button></div>
+        </div>
+        <div id="groups" class="groups"></div>
+        <p class="sub" data-en="Each file must fit on a single drive. The preview lists any resources that didn't fit.">每份文件完整放在一块盘上。容量不足时，预览会列出未装入的资料。</p>
+      </section>
+    </div>
+    <aside id="preview">
+      <div class="summary">
+        <div class="stats">
+          <p data-en="Space set aside">计划分配的总空间</p>
+          <strong id="capacity">512 GB</strong>
+          <div id="quick"></div>
+        </div>
+        <svg class="sun" viewBox="0 0 460 144" width="460" height="144" aria-hidden="true">
+          <defs>
+            <linearGradient id="sunlight" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd292"/><stop offset="1" stop-color="#e47440"/></linearGradient>
+            <path id="fir" d="M0 0l-5 13h2l-5 9h3l-7 10h10v5h4v-5h10L5 22h3l-5-9h2Z"/>
+          </defs>
+          <g fill="none" stroke="#8cbb9b" opacity=".38"><circle cx="339" cy="64" r="58"/><circle cx="339" cy="64" r="52"/></g>
+          <circle cx="339" cy="64" r="43" fill="url(#sunlight)"/>
+          <path fill="#65907a" d="M0 108l65-41 23 3 32-15 33 19 25-5 55-29 37 19 16-6 54 28 44-17 18 7 58-32v105H0Z"/>
+          <path fill="#3c7965" d="M0 68l47 13 16-5 15 7 44-13 40 7 42 16 33-10 48 13 53-15 20 2 42-32 26 7 34-11v97H0Z"/>
+          <path fill="#296151" d="M0 66l39 4 96 31 40-5 36 8 63-20 29 12 17-2 40 9 100-35v76H0Z"/>
+          <g fill="#1a5146"><use href="#fir" x="24" y="56"/><use href="#fir" x="41" y="66"/><use href="#fir" x="68" y="73"/><use href="#fir" x="386" y="73"/><use href="#fir" x="409" y="62"/><use href="#fir" x="446" y="55"/></g>
+          <path fill="#1a5146" d="M0 80c73 10 138 39 195 31s97 12 145 2 81-42 120-36v67H0Z"/>
+          <path fill="#0d372f" d="M0 102c69-12 144 36 215 25s69 12 147-8l98-31v56H0Z"/>
+          <g fill="#0d372f"><use href="#fir" transform="translate(99 77) scale(1.3)"/><use href="#fir" x="120" y="90"/><use href="#fir" transform="translate(432 43) scale(1.8)"/><use href="#fir" transform="translate(402 76) scale(1.1)"/></g>
+          <path d="M265 27q4-1 7 4 3-6 8-6m-29 13q3-1 5 3 2-4 5-4" fill="none" stroke="#dddcb7" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="action-box" id="actions">
+        <button class="primary" id="submit" type="submit"><span data-en="Preview my plan">生成分配预览</span><span aria-hidden="true">→</span></button>
+        <p class="sub" data-en="This step only calculates a plan on your computer. No automatic downloads, formatting or writes to your drives.">这一步只在本机计算方案，不会自动下载、格式化或向目标盘写入文件。</p>
+      </div>
+      <p class="alert" id="error" role="alert" hidden></p>
+      <div id="report" hidden tabindex="-1"></div>
+    </aside>
+  </form>
+</main>
+<footer><div class="wrap">
+  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 5v2"/></svg>
+  <p data-en="Direct connections only. No system proxies, proxy variables or proxy fallback. A system VPN or TUN may still route traffic through a metered connection. Check your network and available space before starting.">下载器只走直连，不使用系统或环境代理，失败不切代理。系统 VPN 或 TUN 仍可能接管连接并消耗付费流量。开始前请核对网络和可用空间。</p>
+</div></footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const usingEnglish = !(navigator.language || 'zh').toLowerCase().startsWith('zh');
+let language = usingEnglish ? 'en' : 'zh';
+const tr = (zh,en) => language === 'en' ? en : zh;
+function el(tag, cls, value){
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (value !== undefined) n.textContent = value;
+  return n;
+}
+function button(cls, text, fn){
+  const b = el('button',cls,text);
+  b.type = 'button';
+  b.addEventListener('click',fn);
+  return b;
+}
+const sources = [
+  ['learn','入门与教育','Learning'],
+  ['reference','百科与词典','Reference'],
+  ['survival','生活与生存','Daily life & survival'],
+  ['health','健康与急救','Health & first aid'],
+  ['agriculture','农业与食物','Agriculture & food'],
+  ['industry','工业与制造','Industry & tools'],
+  ['science','基础科学','Science'],
+  ['digital','计算与通信','Computing'],
+  ['maps','地图与地理','Maps & geography'],
+  ['culture','历史与文化','History & culture']
+];
+let mode = 'single', plan = null, cycle = 0;
+let customName = false, customPrefer = false;
+const stock = gb => ({label:null,gb:String(gb)});
+const drives = {
+  single:[stock(512)],
+  local:[stock(100)],
+  multi:[stock(500),stock(500),stock(500),stock(500)]
+};
+for (const [key,zh,en] of sources){
+  const box = el('label','choice');
+  const c = el('input');
+  c.type = 'checkbox';
+  c.value = key;
+  c.name = 'groups';
+  c.checked = true;
+  const txt = el('span','',zh);
+  txt.dataset.en = en;
+  box.append(c,txt);
+  $('groups').append(box);
+}
+const translations = Array.from(document.querySelectorAll('[data-en]'));
+translations.forEach(node => { node.dataset.zh = node.textContent; });
+const selected = () => Array.from(document.querySelectorAll('#groups input:checked'),c=>c.value);
+function numeric(v, precision=2){
+  return Number(v).toLocaleString(language==='en'?'en-US':'zh-CN',{maximumFractionDigits:precision});
+}
+function size(bytes){
+  if (bytes >= 1e9 || bytes===0) return numeric(bytes/1e9)+' GB';
+  if (bytes >= 1e6) return numeric(bytes/1e6)+' MB';
+  if (bytes >= 1e3) return numeric(bytes/1e3)+' KB';
+  return numeric(bytes)+' B';
+}
+function updateTotals(){
+  const n = drives[mode].length;
+  const k = selected().length;
+  const total = drives[mode].reduce((sum,v)=>sum+Math.max(0,Number(v.gb)||0),0);
+  $('capacity').textContent = numeric(total)+' GB';
+  const storage = mode === 'local' ? tr('电脑空间','Local folder') : tr(n+' 块盘',n===1?'1 drive':n+' drives');
+  $('quick').textContent = storage+'  ·  '+tr(k+' 个知识方向',k===1?'1 subject':k+' subjects');
+}
+function reset(){
+  cycle++;
+  plan = null;
+  $('report').hidden = true;
+  $('report').replaceChildren();
+  $('preview').classList.remove('ready');
+  $('actions').hidden = false;
+  $('error').hidden = true;
+  $('submit').disabled = false;
+  $('submit').firstElementChild.textContent = tr('生成分配预览','Preview my plan');
+  updateTotals();
+}
+function markError(message){
+  $('error').textContent = message;
+  $('error').hidden = false;
+  $('error').scrollIntoView({block:'nearest'});
+}
+function labelFor(i){
+  if (mode==='local') return tr('本机文件夹','Local folder');
+  if (i===0) return tr('主盘','Main');
+  return tr('扩展盘 '+(i+1),'Drive '+(i+1));
+}
+function renderDrives(){
+  for (const item of document.querySelectorAll('[data-mode]')){
+    item.setAttribute('aria-pressed',String(mode===item.dataset.mode));
+  }
+  const list=drives[mode];
+  const multi = mode === 'multi';
+  $('mode-note').textContent = ({
+    single:tr('填写硬盘实际能留给火种的空间。盘上已有文件时，请按剩余空间填写。','Enter the space you can spare. If the drive already holds files, use its remaining free space.'),
+    local:tr('在电脑上指定一个文件夹即可。请先留足系统和日常工作需要的空间。','Use a folder on your computer. Leave enough room for the operating system and your everyday work.'),
+    multi:tr('第 1 盘放启动文件。各盘容量可以不同，可依次插入制作。同一存储设备的可用空间请勿重复计算。','Drive 1 holds the launcher. Sizes can vary, and you can build one drive at a time. Avoid counting shared space twice.')
+  })[mode];
+  $('add').hidden = !multi || list.length>=16;
+  $('vol-head').classList.toggle('one',list.length<=2);
+  $('volumes').replaceChildren();
+  for (const [i,drive] of list.entries()){
+    const line=el('div','vol-line'+(list.length<=2?' one':''));
+    const label=el('input');
+    label.setAttribute('aria-label',tr('第 '+(i+1)+' 盘名称','Label for drive '+(i+1)));
+    label.required = true;
+    label.maxLength = 48;
+    label.value = drive.label ?? plan?.volumes[i]?.label ?? labelFor(i);
+    label.addEventListener('input',()=>{drive.label=label.value;});
+    const gb=el('input');
+    gb.type = 'number';
+    gb.inputMode = 'decimal';
+    gb.required = true;
+    gb.step = 'any';
+    gb.min = '0.01';
+    gb.max = '1000000';
+    gb.setAttribute('aria-label',tr('第 '+(i+1)+' 盘可分配 GB','Available GB on drive '+(i+1)));
+    gb.value = drive.gb;
+    gb.addEventListener('input',()=>{drive.gb=gb.value;});
+    line.append(el('span','idx',String(i+1).padStart(2,'0')),label,gb);
+    if(list.length>2){
+      const del=button('del','×',()=>{
+        list.splice(i,1);
+        renderDrives();
+        reset();
+      });
+      del.setAttribute('aria-label',tr('移除第 '+(i+1)+' 盘','Remove drive '+(i+1)));
+      line.append(del);
+    }
+    $('volumes').append(line);
+  }
+  $('presets').replaceChildren();
+  if(multi){
+    $('presets').append(button('chip',tr('所有盘同第 1 盘容量','Use first size for all'),()=>{
+      for(const d of list) d.gb=list[0].gb;
+      renderDrives(); reset();
+    }));
+  } else {
+    for(const val of (mode==='local'?[10,50,100,200,500]:[64,128,256,512,1000,2000])){
+      $('presets').append(button('chip',val>=1000?(val/1000)+' TB':val+' GB',()=>{
+        list[0].gb=String(val);
+        renderDrives(); reset();
+      }));
+    }
+  }
+  updateTotals();
+}
+function renderLanguage(value){
+  language=value;
+  document.documentElement.lang=language==='en'?'en':'zh-CN';
+  document.title=tr('火种计划 · 离线知识库规划','Project Spark · Offline library planner');
+  for(const n of translations) n.textContent=n.dataset[language];
+  $('en').setAttribute('aria-pressed',String(language==='en'));
+  $('zh').setAttribute('aria-pressed',String(language==='zh'));
+  if(!customName&&!plan) $('name').value=tr('我的火种','My Spark');
+  if(!customPrefer&&!plan) $('prefer').value=language;
+  renderDrives();
+  if(plan) {
+    drives[mode].forEach((d,i)=>{ if(d.label===null) d.label=plan.volumes[i].label; });
+    renderReport(plan);
+  }
+  else reset();
+}
+for(const m of document.querySelectorAll('[data-mode]')){
+  m.addEventListener('click',()=>{
+    if(m.dataset.mode===mode) return;
+    mode=m.dataset.mode;
+    renderDrives();
+    reset();
+  });
+}
+$('add').addEventListener('click',()=>{
+  const list=drives.multi;
+  if(mode==='multi'&&list.length<16){
+    list.push(stock(list[list.length-1].gb||500));
+    renderDrives();
+    reset();
+    $('volumes').lastElementChild.querySelector('input').select();
+  }
+});
+$('all').addEventListener('click',()=>{
+  for(const c of document.querySelectorAll('#groups input')) c.checked=true;
+  reset();
+});
+$('core').addEventListener('click',()=>{
+  for(const c of document.querySelectorAll('#groups input')) c.checked=['learn','reference','survival','health','agriculture','industry'].includes(c.value);
+  reset();
+});
+$('zh').addEventListener('click',()=>renderLanguage('zh'));
+$('en').addEventListener('click',()=>renderLanguage('en'));
+$('name').addEventListener('input',()=>{customName=true;});
+$('prefer').addEventListener('change',()=>{customPrefer=true;});
+$('options').addEventListener('input',reset);
+$('options').addEventListener('change',reset);
+function download(p){
+  const blob=new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'});
+  const href=URL.createObjectURL(blob);
+  const link=el('a');
+  link.href=href;
+  link.download='plan.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),10000);
+}
+function files(items, caption){
+  const details=el('details');
+  details.append(el('summary','',caption+' ('+items.length+')'));
+  const list=el('ul','items');
+  for(const f of items){
+    const item=el('li');
+    const name=el('div','file',f[language]||f.en||f.zh||f.id);
+    if(f.file) name.append(el('small','',f.file));
+    item.append(name,el('span','size',size(f.bytes)));
+    list.append(item);
+  }
+  details.append(list);
+  return details;
+}
+function commands(p){
+  const card=el('section','card');
+  card.append(el('h3','',tr('下一步 · 制作火种','Next step · Build your library')));
+  const win=$('platform').value==='windows';
+  const target=win?'X:\\Spark':$('platform').value==='mac'?'/Volumes/YourDrive/Spark':'/media/YourDrive/Spark';
+  const path=mode==='local'?'./MySpark':target;
+  const driveNumber=el('select');
+  for(const v of p.volumes){
+    const option=el('option','',v.index+' / '+p.volumes.length+' · '+v.label);
+    option.value=String(v.index);
+    driveNumber.append(option);
+  }
+  const label=el('label','',tr('选择要制作的分卷','Select the volume to build'));
+  label.append(driveNumber);
+  if(p.volumes.length>1) card.append(label);
+  card.append(el('p','sub',tr('将下载的 plan.json 放到 spark.py 同一目录，在该目录打开终端。把示例路径改成目标空文件夹，核对盘符后再运行。','Save plan.json next to spark.py and open a terminal there. Replace the example path with an empty destination folder. Check the drive before running.')));
+  const pre=el('pre');
+  const update=()=>{
+    const vol=Number(driveNumber.value);
+    pre.textContent=(win?'py -3':'python3')+' spark.py build plan.json --volume '+vol+' --target "'+path+'"';
+  };
+  driveNumber.addEventListener('change',update);
+  update();
+  const copy=button('secondary',tr('复制示例命令','Copy example command'),async()=>{
+    try{
+      await navigator.clipboard.writeText(pre.textContent);
+      copy.textContent=tr('已复制，请替换示例路径','Copied · Replace the path');
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(pre);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent=tr('已选中，请按 ⌘C 或 Ctrl+C','Selected · Press ⌘C or Ctrl+C');
+    }
+    setTimeout(()=>{copy.textContent=tr('复制示例命令','Copy example command');},2600);
+  });
+  card.append(pre,copy);
+  if(win) card.append(el('p','sub',tr('Windows 上若找不到 python3，可改用 py -3。','On Windows, use py -3 if python3 is unavailable.')));
+  if(p.volumes.length>1) card.append(el('p','sub',tr('下一块盘请选择对应分卷并更换目标路径。不要把多个分卷写进同一个文件夹。','Select the matching volume and change the destination for each drive. Give each volume its own folder.')));
+  return card;
+}
+function renderReport(p){
+  const panel=$('report');
+  const output=el('section','card');
+  const used=p.volumes.reduce((sum,v)=>sum+v.used,0);
+  output.append(el('h2','',tr('预计使用 ','Estimated use · ')+size(used)));
+  output.append(el('p','model',tr('本地 AI · ','Local AI · ')+(!p.model||p.model==='none'?tr('只要资料','Library only'):p.model)));
+  output.append(el('p','sub',tr('各盘保留 4% 空间，主盘另留应用和目录空间。','Each drive reserves 4%, with extra room on the first drive for the app and folders.')));
+  for(const v of p.volumes){
+    const section=el('div','volume');
+    const title=el('div','row');
+    title.append(el('h3','',v.index+' / '+p.volumes.length+' · '+v.label),el('span','size',size(v.capacity)));
+    const bar=el('div','meter');
+    const fill=el('div','fill');
+    const reserved=el('div','margin');
+    fill.style.width=Math.min(100,v.used/v.capacity*100)+'%';
+    reserved.style.width=Math.max(0,(1-v.budget/v.capacity)*100)+'%';
+    bar.append(fill,reserved);
+    const actual=el('p','small',tr('已分配 ','Allocated ')+size(v.used)+tr('，可用预算 ',' of ')+size(v.budget));
+    section.append(title,bar,actual,files(v.items,tr('查看本盘清单','View contents')));
+    output.append(section);
+  }
+  if(p.skipped?.length){
+    const skip=el('section','volume');
+    skip.append(files(p.skipped,tr('未装入的资料','Items left out')));
+    output.append(skip);
+  }
+  if(p.warnings?.length){
+    const warning=el('div','volume');
+    for(const msg of p.warnings) warning.append(el('p','alert',msg));
+    output.append(warning);
+  }
+  output.append(button('primary',tr('下载 plan.json','Download plan.json'),()=>download(p)));
+  output.append(el('p','sub',tr('此文件只包含方案。可随时修改选项并重新预览。','This file contains your plan only. Edit any option to plan again.')));
+  panel.replaceChildren(output,commands(p));
+  panel.hidden=false;
+  $('preview').classList.add('ready');
+  $('actions').hidden=true;
+}
+function requestBody(){
+  const name=$('name').value.trim();
+  if(!name) throw Error(tr('请填写计划名称。','Enter a plan name.'));
+  const groups=selected();
+  if(!groups.length) throw Error(tr('请至少选择一个知识方向。','Choose at least one subject.'));
+  const volumes=drives[mode].map((v,i)=>({label:(v.label??labelFor(i)).trim(),gb:Number(v.gb)}));
+  if(volumes.some(v=>!v.label || !Number.isFinite(v.gb) || v.gb<=0)){
+    throw Error(tr('为每块盘填写名称和可用空间。','Enter a label and available space for each drive.'));
+  }
+  return {name,platform:$('platform').value,ram:Number($('ram').value),prefer:$('prefer').value,groups,model:$('model').value,volumes};
+}
+$('planner').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(plan||$('submit').disabled) return;
+  const current=++cycle;
+  $('error').hidden=true;
+  $('submit').disabled=true;
+  $('submit').firstElementChild.textContent=tr('正在分配…','Planning…');
+  const network=tr('无法连接本机规划器，请检查 spark.py 是否仍在运行。','Cannot reach the local planner. Check that spark.py is still running.');
+  try{
+    const body=requestBody();
+    const res=await fetch('/plan',{method:'POST',credentials:'omit',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const p=await res.json();
+    if(current!==cycle) return;
+    if(!res.ok) throw Error(p.error||network);
+    if(!Array.isArray(p.volumes)||p.volumes.length!==body.volumes.length) throw Error(network);
+    renderReport(p);
+    plan=p;
+    $('report').focus({preventScroll:true});
+    $('report').scrollIntoView({block:'start'});
+  }catch(err){
+    if(current===cycle) markError(err instanceof TypeError||err instanceof SyntaxError?network:err.message);
+  }finally{
+    if(current===cycle){
+      $('submit').disabled=false;
+      $('submit').firstElementChild.textContent=tr('生成分配预览','Preview my plan');
+    }
+  }
+});
+renderLanguage(language);
+</script>
+</body>
+</html>

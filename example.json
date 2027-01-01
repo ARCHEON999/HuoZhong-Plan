@@ -1,0 +1,9 @@
+{
+  "name": "火种计划 · Project Spark",
+  "platform": "mac",
+  "ram": 16,
+  "prefer": "zh",
+  "model": "auto",
+  "groups": ["learn", "reference", "survival", "health", "agriculture", "industry", "science", "digital", "maps", "culture"],
+  "volumes": [{"label": "主盘 · Main", "gb": 512}]
+}

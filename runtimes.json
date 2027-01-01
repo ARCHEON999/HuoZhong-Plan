@@ -1,0 +1,70 @@
+{
+  "macos-arm64": {
+    "vendor": {
+      "id": "libzim-macos-arm64",
+      "file": "libzim-4.1.0-cp311-abi3-macosx_13_0_arm64.whl",
+      "bytes": 3351098,
+      "url": "https://files.pythonhosted.org/packages/a6/8b/6defb7c0ba251174b3a62dfc44dd553ae4dfd7bf0bbb61c6b89f47f65848/libzim-4.1.0-cp311-abi3-macosx_13_0_arm64.whl",
+      "sha256": "a381bdd4afd7db7524f631d91485e4687fd1498354e4ecf47f51c12750913bf6"
+    },
+    "engine": {
+      "id": "llama-macos-arm64",
+      "file": "llama-b13799-bin-macos-arm64.tar.gz",
+      "bytes": 17971327,
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13799/llama-b13799-bin-macos-arm64.tar.gz",
+      "sha256": "410513297517e38aada2b9424fa93912b9f2c24a9b404528a9acf0dc73d7586b",
+      "api": "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/964740371"
+    }
+  },
+  "macos-x64": {
+    "vendor": {
+      "id": "libzim-macos-x64",
+      "file": "libzim-4.1.0-cp311-abi3-macosx_13_0_x86_64.whl",
+      "bytes": 3667167,
+      "url": "https://files.pythonhosted.org/packages/7a/a8/7317e14ac3ca83555b34ccafc535c10c32c9e36c8e74cf36c11eb4d11e92/libzim-4.1.0-cp311-abi3-macosx_13_0_x86_64.whl",
+      "sha256": "af2be7b69053ba822a1030ad49be50e3ab5d8c266357926475221d717149589c"
+    },
+    "engine": {
+      "id": "llama-macos-x64",
+      "file": "llama-b12000-bin-macos-x64.tar.gz",
+      "bytes": 12230378,
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12000/llama-b12000-bin-macos-x64.tar.gz",
+      "sha256": "1248a695c306f2ac819a9b1cdfad330c5c20d8d903fe3534eec614f948364f68",
+      "api": "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/690917953"
+    }
+  },
+  "windows-x64": {
+    "vendor": {
+      "id": "libzim-windows-x64",
+      "file": "libzim-4.1.0-cp311-abi3-win_amd64.whl",
+      "bytes": 16065476,
+      "url": "https://files.pythonhosted.org/packages/62/80/de104dc819d7bb3aa33c896e8bbac624ad2dfc60e44eabf63621e8e11beb/libzim-4.1.0-cp311-abi3-win_amd64.whl",
+      "sha256": "dca423764a70bfe9420f0f5f4697ed6d9f2615f63b7bd37a75c0e616522d988e"
+    },
+    "engine": {
+      "id": "llama-windows-x64",
+      "file": "llama-b13799-bin-win-cpu-x64.zip",
+      "bytes": 27821529,
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13799/llama-b13799-bin-win-cpu-x64.zip",
+      "sha256": "39fec3843d82ad1c0ee7adbcadd5e784af62a380630e02a61325ba42fe9a13f5",
+      "api": "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/964746996"
+    }
+  },
+  "linux-x64": {
+    "vendor": {
+      "id": "libzim-linux-x64",
+      "file": "libzim-4.1.0-cp311-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "bytes": 20020495,
+      "url": "https://files.pythonhosted.org/packages/52/bd/a87402490110377c1411ef83b802f64ac1cc76ab7654ce1802a8b42ac9a7/libzim-4.1.0-cp311-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "cd26c60e90a2d7f619a6db98e89892d1f429cdbb80d47a4318a659b1d985db1f"
+    },
+    "engine": {
+      "id": "llama-linux-x64",
+      "file": "llama-b13799-bin-ubuntu-x64.tar.gz",
+      "bytes": 24876045,
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13799/llama-b13799-bin-ubuntu-x64.tar.gz",
+      "sha256": "67be1aafc8f12ec0015e8b0d2a4021e7676229bf6056ed2087d7f29d1c484e7e",
+      "api": "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/964746582"
+    }
+  }
+}
